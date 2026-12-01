@@ -1,0 +1,26 @@
+<div class="glass-card">
+    <h4 class="text-white mb-3"><i class="bi bi-calculator me-2"></i>Resultado</h4>
+    
+    {% if mensaje and not deudas %}
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle me-2"></i>{{ mensaje }}
+        </div>
+    {% endif %}
+    
+    {% for deuda in deudas %}
+        <div class="glass-card mb-2" style="padding: 1rem; border-left: 3px solid #007bff;">
+            <p class="mb-0">
+                <span class="text-danger fw-bold">{{ deuda.deudor }}</span>
+                <i class="bi bi-arrow-right mx-2 text-secondary"></i>
+                <span class="text-success fw-bold">{{ deuda.acreedor }}</span>
+                <span class="float-end text-primary fw-bold">${{ "%.2f"|format(deuda.monto) }}</span>
+            </p>
+        </div>
+    {% endfor %}
+    
+    {% if not deudas and not mensaje %}
+        <p class="text-secondary text-center py-3">
+            <i class="bi bi-emoji-smile me-2"></i>No hay deudas pendientes
+        </p>
+    {% endif %}
+</div>

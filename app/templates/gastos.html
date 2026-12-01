@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="glass fade-in-up">
+                <h1 class="gradient-text display-5 fw-bold text-center">
+                    <i class="bi bi-people me-2"></i>Divisor de Gastos
+                </h1>
+                <p class="text-secondary text-center mb-4">
+                    Creá un grupo, invitá a tus amigos y dividan gastos fácilmente
+                </p>
+
+                <!-- Crear Grupo -->
+                <div class="glass mb-4" style="padding: 1.5rem;">
+                    <h5 class="text-white mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Crear Nuevo Grupo
+                    </h5>
+                    <form action="/api/grupos" method="post">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label text-secondary">Nombre del grupo *</label>
+                                <input type="text" name="nombre"
+                                    class="form-control bg-dark text-white border-secondary"
+                                    placeholder="Ej: Asado Fin de Año" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary">Tu alias *</label>
+                                <input type="text" name="creado_por"
+                                    class="form-control bg-dark text-white border-secondary" placeholder="Ej: Maxi"
+                                    required>
+                                <small class="text-secondary">Cómo te llaman tus amigos</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary">Alias de pago (opcional)</label>
+                                <input type="text" name="alias_pago"
+                                    class="form-control bg-dark text-white border-secondary"
+                                    placeholder="Ej: @maxi.mp / CBU">
+                                <small class="text-secondary">Para que te puedan transferir</small>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-secondary">Descripción (opcional)</label>
+                                <input type="text" name="descripcion"
+                                    class="form-control bg-dark text-white border-secondary"
+                                    placeholder="Algún detalle extra">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-futuristic w-100">
+                                    <i class="bi bi-plus-circle me-2"></i>Crear Grupo
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Unirse a Grupo -->
+                <div class="glass" style="padding: 1.5rem;">
+                    <h5 class="text-white mb-3"><i class="bi bi-door-open me-2 text-success"></i>Unirse a Grupo</h5>
+                    <form action="/api/grupos/unirse" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary">Código de invitación *</label>
+                                <input type="text" name="codigo_invite"
+                                    class="form-control bg-dark text-white border-secondary" placeholder="Ej: ABC123"
+                                    required>
+                                <small class="text-secondary">Te lo da quien creó el grupo</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary">Tu alias *</label>
+                                <input type="text" name="alias" class="form-control bg-dark text-white border-secondary"
+                                    placeholder="Ej: Juan" required>
+                                <small class="text-secondary">Cómo te llaman en este grupo</small>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-secondary">Alias de pago (opcional)</label>
+                                <input type="text" name="alias_pago"
+                                    class="form-control bg-dark text-white border-secondary"
+                                    placeholder="Ej: @juan.mp / CBU">
+                                <small class="text-secondary">Para que te puedan transferir</small>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Unirse al Grupo
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="alert alert-info small mt-3">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Nota:</strong> Si tu alias ya está en uso en el grupo, agregá un número o apellido.
+                        <br>Ej: Juan, Juan2, JuanP, Juan_2, JPerez
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

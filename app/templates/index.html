@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Maximiliano Niz - Analista en Ciberseguridad & Desarrollador Web{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row align-items-center min-vh-100">
+        <div class="col-lg-7 fade-in-up">
+            <div class="mb-4">
+                <span class="badge bg-primary bg-opacity-25 text-primary px-3 py-2 rounded-pill">
+                    <i class="bi bi-shield-check me-1"></i> ISC2 Certified
+                </span>
+                <span class="badge bg-info bg-opacity-25 text-info px-3 py-2 rounded-pill ms-2">
+                    <i class="bi bi-bug me-1"></i> Bug Bounty Hunter
+                </span>
+            </div>
+
+            <h1 class="display-2 fw-bold mb-3">
+                <span class="gradient-text">Maximiliano Niz</span>
+            </h1>
+
+            <h2 class="display-6 text-light mb-4">
+                Analista en Ciberseguridad
+                <span class="text-primary">&</span>
+                Desarrollador Web
+            </h2>
+
+            <p class="lead text-secondary mb-4" style="max-width: 600px;">
+                Profesional técnico con experiencia en ciberseguridad, desarrollo web,
+                sistemas geoespaciales y administración pública. Apasionado por la
+                seguridad ofensiva y el desarrollo de soluciones tecnológicas.
+            </p>
+
+            <div class="d-flex flex-wrap gap-3">
+                <a href="/gastos" class="btn btn-futuristic">
+                    <i class="bi bi-cash-stack me-2"></i>💰 Divisor de Gastos
+                </a>
+                <a href="/peliculas" class="btn btn-futuristic"
+                    style="background: linear-gradient(135deg, #dc3545, #ff6b6b);">
+                    <i class="bi bi-film me-2"></i>🎬 Match Películas
+                </a>
+                <a href="https://github.com/MaxiNiz" target="_blank" class="btn btn-outline-futuristic">
+                    <i class="bi bi-github me-2"></i>GitHub
+                </a>
+                <a href="https://hackerone.com/maxiniz" target="_blank" class="btn btn-outline-futuristic">
+                    <i class="bi bi-shield-check me-2"></i>HackerOne
+                </a>
+            </div>
+
+            <div class="mt-4 d-flex gap-3">
+                <a href="https://linkedin.com/in/maxiniz" target="_blank" class="text-secondary text-decoration-none">
+                    <i class="bi bi-linkedin fs-4"></i>
+                </a>
+                <a href="https://tryhackme.com/p/maxiniz" target="_blank" class="text-secondary text-decoration-none">
+                    <i class="bi bi-code-square fs-4"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-5 text-center fade-in-up delay-2">
+            <div
+                style="border-radius: 50%; width: 300px; height: 300px; margin: 0 auto; overflow: hidden; border: 3px solid rgba(0,123,255,0.3); background: linear-gradient(135deg, #007bff, #00d4ff); display: flex; align-items: center; justify-content: center; font-size: 100px; color: white;">
+                <i class="bi bi-person-circle"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Certificaciones -->
+    <section class="py-5" id="certificaciones">
+        <h2 class="text-center gradient-text display-5 fw-bold mb-5">Certificaciones</h2>
+        <div class="row g-4">
+            <div class="col-md-3 fade-in-up delay-1">
+                <div class="glass text-center h-100" style="padding: 1.5rem;">
+                    <div style="font-size: 3rem;">🔒</div>
+                    <h5 class="text-white">ISC2 CC</h5>
+                    <p class="text-secondary small">Certified in Cybersecurity</p>
+                    <span class="badge bg-primary">Feb 2026</span>
+                </div>
+            </div>
+            <div class="col-md-3 fade-in-up delay-2">
+                <div class="glass text-center h-100" style="padding: 1.5rem;">
+                    <div style="font-size: 3rem;">🌐</div>
+                    <h5 class="text-white">Cisco NetAcad</h5>
+                    <p class="text-secondary small">Networking Basics</p>
+                    <span class="badge bg-info">Verified</span>
+                </div>
+            </div>
+            <div class="col-md-3 fade-in-up delay-3">
+                <div class="glass text-center h-100" style="padding: 1.5rem;">
+                    <div style="font-size: 3rem;">🐍</div>
+                    <h5 class="text-white">TryHackMe</h5>
+                    <p class="text-secondary small">Jr. Penetration Tester</p>
+                    <span class="badge bg-warning text-dark">En curso</span>
+                </div>
+            </div>
+            <div class="col-md-3 fade-in-up delay-4">
+                <div class="glass text-center h-100" style="padding: 1.5rem;">
+                    <div style="font-size: 3rem;">🎯</div>
+                    <h5 class="text-white">HackerOne</h5>
+                    <p class="text-secondary small">Bug Bounty Hunter</p>
+                    <span class="badge bg-success">Finding Medium</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Habilidades -->
+    <section class="py-5" id="habilidades">
+        <h2 class="text-center gradient-text display-5 fw-bold mb-5">Habilidades Técnicas</h2>
+        <div class="row g-4">
+            <div class="col-md-4 fade-in-up delay-1">
+                <div class="glass h-100">
+                    <h5 class="text-primary mb-3"><i class="bi bi-shield-lock me-2"></i>Ciberseguridad</h5>
+                    <div class="d-flex flex-wrap">
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Wazuh SIEM</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Splunk</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Nmap</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Burp Suite</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Metasploit</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">SQLMap</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 fade-in-up delay-2">
+                <div class="glass h-100">
+                    <h5 class="text-info mb-3"><i class="bi bi-code-square me-2"></i>Desarrollo Web</h5>
+                    <div class="d-flex flex-wrap">
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">FastAPI</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Python</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">HTML/CSS</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Bootstrap</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">HTMX</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Docker</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 fade-in-up delay-3">
+                <div class="glass h-100">
+                    <h5 class="text-success mb-3"><i class="bi bi-globe2 me-2"></i>Geoespacial</h5>
+                    <div class="d-flex flex-wrap">
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">QGIS</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Catastro</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Git</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">Linux</span>
+                        <span class="badge bg-dark text-secondary px-3 py-2 me-1 mb-1">TCP/IP</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Proyectos -->
+    <section class="py-5" id="proyectos">
+        <h2 class="text-center gradient-text display-5 fw-bold mb-5">Proyectos Destacados</h2>
+        <div class="row g-4">
+            <div class="col-md-4 fade-in-up delay-1">
+                <div class="glass h-100">
+                    <div class="text-primary mb-3" style="font-size: 2.5rem;"><i class="bi bi-cash-stack"></i></div>
+                    <h5 class="text-white">Divisor de Gastos</h5>
+                    <p class="text-secondary small">FastAPI + HTMX + Supabase</p>
+                    <p class="text-secondary">Aplicación web para dividir gastos entre amigos con cálculo automático de
+                        deudas.</p>
+                    <a href="/gastos" class="btn btn-futuristic btn-sm">Ver App</a>
+                </div>
+            </div>
+            <div class="col-md-4 fade-in-up delay-2">
+                <div class="glass h-100">
+                    <div class="text-warning mb-3" style="font-size: 2.5rem;"><i class="bi bi-shield-check"></i></div>
+                    <h5 class="text-white">Pentesting Portfolio</h5>
+                    <p class="text-secondary small">10+ HTB Máquinas & CTFs</p>
+                    <p class="text-secondary">Write-ups de vulnerabilidades, scripts de Python y técnicas de
+                        explotación.</p>
+                    <a href="https://github.com/MaxiNiz/pentesting-portfolio" target="_blank"
+                        class="btn btn-outline-futuristic btn-sm">Ver GitHub</a>
+                </div>
+            </div>
+            <div class="col-md-4 fade-in-up delay-3">
+                <div class="glass h-100">
+                    <div class="text-danger mb-3" style="font-size: 2.5rem;"><i class="bi bi-bug"></i></div>
+                    <h5 class="text-white">Bug Bounty</h5>
+                    <p class="text-secondary small">HackerOne - Henkel AG</p>
+                    <p class="text-secondary">Finding Medium severity reportado y recompensado profesionalmente.</p>
+                    <a href="https://hackerone.com/maxiniz" target="_blank"
+                        class="btn btn-outline-futuristic btn-sm">Ver Perfil</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contacto -->
+    <section class="py-5" id="contacto">
+        <div class="glass text-center">
+            <h2 class="gradient-text display-5 fw-bold mb-4">¿Hablamos?</h2>
+            <p class="text-secondary mb-4">Disponible para roles técnicos, geoespaciales, administrativos o de
+                ciberseguridad</p>
+            <div class="d-flex flex-wrap justify-content-center gap-4">
+                <div>
+                    <i class="bi bi-envelope text-primary fs-4"></i>
+                    <p class="text-light mt-1">maxiniz92@gmail.com</p>
+                </div>
+                <div>
+                    <i class="bi bi-whatsapp text-success fs-4"></i>
+                    <p class="text-light mt-1">+54 362 495-5134</p>
+                </div>
+                <div>
+                    <i class="bi bi-geo-alt text-info fs-4"></i>
+                    <p class="text-light mt-1">Resistencia, Chaco, Argentina</p>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="badge bg-success">Disponibilidad: Inmediata</span>
+                <span class="badge bg-primary ms-2">Remoto / Presencial</span>
+                <span class="badge bg-info ms-2">UTC-3</span>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

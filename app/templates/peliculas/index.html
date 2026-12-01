@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Match de Películas{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="glass fade-in-up">
+                <h1 class="gradient-text display-5 fw-bold text-center">
+                    <i class="bi bi-film me-2"></i>Match de Películas
+                </h1>
+                <p class="text-secondary text-center mb-4">
+                    Encontrá la película perfecta con amigos, pareja o familia
+                </p>
+
+                <!-- Crear Sesión -->
+                <div class="glass mb-4" style="padding: 1.5rem;">
+                    <h5 class="text-white mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Crear Sesión</h5>
+                    <form action="/api/peliculas/crear-sesion" method="post">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label text-secondary">Tu nombre *</label>
+                                <input type="text" name="nombre" class="form-control bg-dark text-white border-secondary" 
+                                       placeholder="Ej: Maxi" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-futuristic w-100">
+                                    <i class="bi bi-plus-circle me-2"></i>Crear Sesión
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Unirse a Sesión -->
+                <div class="glass" style="padding: 1.5rem;">
+                    <h5 class="text-white mb-3"><i class="bi bi-door-open me-2 text-success"></i>Unirse a Sesión</h5>
+                    <form action="/api/peliculas/unirse" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary">Código de sesión *</label>
+                                <input type="text" name="codigo" class="form-control bg-dark text-white border-secondary" 
+                                       placeholder="Ej: ABC123" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary">Tu nombre *</label>
+                                <input type="text" name="nombre" class="form-control bg-dark text-white border-secondary" 
+                                       placeholder="Ej: Juan" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Unirse a Sesión
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}  
