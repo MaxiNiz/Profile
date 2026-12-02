@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Mini-SOC · Analizador de logs — Maximiliano Niz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sev { font-size: .78rem; }
+    .borde-critica { border-left: 4px solid var(--cota) !important; }
+    .borde-alta    { border-left: 4px solid #D9792E !important; }
+    .borde-media   { border-left: 4px solid #D9A83A !important; }
+    .borde-baja    { border-left: 4px solid var(--muted) !important; }
+
+    .kpi { background: var(--hoja); border: 1px solid var(--cuadricula); border-radius: var(--radio); padding: 1rem 1.2rem; height: 100%; }
+    .kpi .valor { font-size: 1.9rem; font-weight: 750; font-stretch: 112%; color: var(--tinta); line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .kpi .label { font-size: .85rem; color: var(--muted); }
+
+    .timeline { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 8px; border-bottom: 1px solid var(--cuadricula); }
+    .timeline .col-t { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 4px; }
+    .timeline .barra { background: var(--barra); border-radius: 3px 3px 0 0; }
+    .timeline .barra-sosp { background: var(--cota); border-radius: 3px 3px 0 0; }
+    .timeline-labels { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-top: 4px; }
+    .leyenda-ev { display:inline-block;width:10px;height:10px;background:var(--barra);border-radius:2px; }
+    .leyenda-sosp { display:inline-block;width:10px;height:10px;background:var(--cota);border-radius:2px; }
+
+    .alerta-card { background: var(--hoja); border: 1px solid var(--cuadricula); border-radius: var(--radio); padding: 1rem 1.2rem; margin-bottom: .8rem; }
+    .alerta-card summary { cursor: pointer; list-style: none; }
+    .alerta-card summary::-webkit-details-marker { display: none; }
+    .evidencia { background: var(--bloque); border-radius: 8px; padding: .7rem; font-size: .75rem; color: #C9D6E3; white-space: pre-wrap; overflow-wrap: anywhere; margin: .6rem 0 0; }
+    .evidencia .n { color: #6E829A; }
+    .recomendacion { color: var(--verde); }
+    .mitre { font-family: var(--mono); font-size: .8rem; font-weight: 600; }
+
+    .tabla-ips { width: 100%; font-size: .9rem; }
+    .tabla-ips th { color: var(--muted); font-weight: 600; font-size: .82rem; padding: .5rem; border-bottom: 1px solid var(--cuadricula); }
+    .tabla-ips td { padding: .6rem .5rem; border-bottom: 1px solid var(--cuadricula-fina); color: var(--tinta); vertical-align: top; }
+    .score-bar { height: 6px; border-radius: 3px; background: var(--cuadricula-fina); overflow: hidden; width: 80px; display: inline-block; vertical-align: middle; }
+    .score-bar span { display: block; height: 100%; background: var(--cota); }
+
+    .drop { border: 2px dashed var(--linea-fuerte); border-radius: var(--radio); padding: 1.4rem; text-align: center; cursor: pointer; background: var(--plano); }
+    .drop:hover, .drop.activo { border-color: var(--petroleo); background: var(--petroleo-claro); }
+    textarea.form-control { font-family: var(--mono); font-size: .8rem; }
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-block; }
+    .chip-tech { font-size: .8rem; padding: .2rem .6rem; border-radius: 4px; background: var(--hoja); color: var(--tinta-2); border: 1px solid var(--cuadricula); }
+    .btn-ejemplo { text-align: left; padding: .9rem 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="text-center mb-4 fade-in-up">
+                <span class="badge bg-primary px-3 py-2 mb-3">
+                    <i class="bi bi-shield-shaded me-1"></i> Seguridad defensiva
+                </span>
+                <h1 class="display-5">Mini-SOC</h1>
+                <p class="text-secondary lead mb-2" style="max-width: 720px; margin: 0 auto;">
+                    Subí un log y obtené alertas priorizadas, mapeadas a MITRE ATT&amp;CK, con reputación de IPs
+                    y un reporte de incidente listo para escalar.
+                </p>
+                <div class="d-flex flex-wrap gap-2 justify-content-center mt-3">
+                    <span class="chip-tech">auth.log (sshd / sudo)</span>
+                    <span class="chip-tech">Apache / Nginx access log</span>
+                    <span class="chip-tech">Uvicorn / Gunicorn</span>
+                    <span class="chip-tech">Cualquier log con IPs</span>
+                    <span class="chip-tech">MITRE ATT&amp;CK</span>
+                    {% for f in fuentes %}<span class="chip-tech text-info">{{ f }}</span>{% endfor %}
+                </div>
+            </div>
+
+            <div class="glass mb-4">
+                <form id="form-soc" hx-post="/soc/analizar" hx-target="#resultado" hx-encoding="multipart/form-data"
+                      hx-indicator="#cargando">
+                    <input type="hidden" name="ejemplo" id="campo-ejemplo" value="">
+
+                    <h6 class="text-white mb-3"><i class="bi bi-lightning-charge me-2 text-warning"></i>Probá con un ejemplo</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-futuristic w-100 btn-ejemplo" data-ejemplo="auth">
+                                <i class="bi bi-terminal me-2"></i>Servidor Linux comprometido
+                            </button>
+                            <small class="d-block text-secondary mt-1 text-center">
+                                Fuerza bruta SSH → login exitoso → escalada con sudo ·
+                                <a href="/soc/ejemplo/auth" target="_blank" rel="noopener" class="text-info">ver log</a>
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-futuristic w-100 btn-ejemplo" data-ejemplo="access">
+                                <i class="bi bi-globe me-2"></i>Aplicación web atacada
+                            </button>
+                            <small class="d-block text-secondary mt-1 text-center">
+                                sqlmap, gobuster, XSS, traversal, Log4Shell ·
+                                <a href="/soc/ejemplo/access" target="_blank" rel="noopener" class="text-info">ver log</a>
+                            </small>
+                        </div>
+                    </div>
+
+                    <h6 class="text-white mb-3"><i class="bi bi-upload me-2 text-primary"></i>O analizá tu propio log</h6>
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="drop d-block h-100" id="drop">
+                                <i class="bi bi-file-earmark-text fs-2 text-primary"></i>
+                                <div class="text-light mt-1" id="nombre-archivo">Arrastrá o elegí un archivo</div>
+                                <small class="text-secondary">.log / .txt · máx. {{ max_mb }} MB</small>
+                                <input type="file" name="archivo" id="archivo" accept=".log,.txt,text/plain" hidden>
+                            </label>
+                        </div>
+                        <div class="col-md-7">
+                            <textarea name="texto" rows="5" class="form-control"
+                                placeholder="...o pegá líneas acá&#10;Dec  1 03:12:44 srv sshd[812]: Failed password for root from 203.0.113.9 port 4022 ssh2"></textarea>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 mt-3">
+                        <button type="submit" class="btn btn-futuristic px-4" id="btn-analizar">
+                            <i class="bi bi-search me-2"></i>Analizar
+                        </button>
+                        <span id="cargando" class="htmx-indicator text-secondary">
+                            <span class="spinner-border spinner-border-sm me-2"></span>Analizando…
+                        </span>
+                        <small class="text-secondary ms-auto"><i class="bi bi-lock me-1"></i>Los logs se procesan en memoria y no se guardan.</small>
+                    </div>
+                </form>
+            </div>
+
+            <div id="resultado"></div>
+
+            <div class="glass mt-4">
+                <h6 class="text-white"><i class="bi bi-diagram-3 me-2 text-info"></i>Cómo funciona</h6>
+                <div class="row g-3 small text-secondary mt-1">
+                    <div class="col-md-3"><strong class="text-light d-block">1. Parseo</strong>Detecta el formato y normaliza cada línea en un evento (IP, usuario, timestamp, request).</div>
+                    <div class="col-md-3"><strong class="text-light d-block">2. Detección</strong>Reglas por umbral y por firma, agrupadas por IP para evitar ruido.</div>
+                    <div class="col-md-3"><strong class="text-light d-block">3. Enriquecimiento</strong>Reputación en AbuseIPDB y VirusTotal con caché de 24 h y control de cuota.</div>
+                    <div class="col-md-3"><strong class="text-light d-block">4. Reporte</strong>Score de riesgo por IP y reporte en Markdown con evidencia y acciones.</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('form-soc');
+    const campoEjemplo = document.getElementById('campo-ejemplo');
+    const archivo = document.getElementById('archivo');
+    const drop = document.getElementById('drop');
+    const nombre = document.getElementById('nombre-archivo');
+
+    document.querySelectorAll('.btn-ejemplo').forEach(btn => {
+        btn.addEventListener('click', () => {
+            campoEjemplo.value = btn.dataset.ejemplo;
+            htmx.trigger(form, 'submit');
+        });
+    });
+    // un envío manual nunca debe arrastrar el ejemplo anterior
+    document.getElementById('btn-analizar').addEventListener('click', () => { campoEjemplo.value = ''; });
+    document.body.addEventListener('htmx:afterRequest', () => { campoEjemplo.value = ''; });
+    // HTMX no inserta respuestas 4xx por defecto: los mensajes de validación del analizador sí deben verse
+    document.body.addEventListener('htmx:beforeSwap', (ev) => {
+        const st = ev.detail.xhr.status;
+        if (ev.detail.target.id === 'resultado' && st >= 400 && st < 500) { ev.detail.shouldSwap = true; ev.detail.isError = false; }
+    });
+    document.body.addEventListener('htmx:sendError', () => {
+        document.getElementById('resultado').innerHTML = '<div class="alert alert-warning">No se pudo conectar con el servidor. Probá de nuevo.</div>';
+    });
+    document.body.addEventListener('htmx:afterSwap', (ev) => {
+        if (ev.detail.target.id === 'resultado') ev.detail.target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    archivo.addEventListener('change', () => { nombre.textContent = archivo.files[0] ? archivo.files[0].name : 'Arrastrá o elegí un archivo'; });
+    ['dragover', 'dragenter'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('activo'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('activo')));
+    drop.addEventListener('drop', e => {
+        e.preventDefault();
+        if (e.dataTransfer.files.length) { archivo.files = e.dataTransfer.files; archivo.dispatchEvent(new Event('change')); }
+    });
+
+    // Botones del reporte (el contenido llega por HTMX, por eso se usa delegación)
+    document.getElementById('resultado').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-accion]');
+        if (!btn) return;
+        const md = document.getElementById('reporte-md').value;
+        if (btn.dataset.accion === 'descargar') {
+            const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+            const a = Object.assign(document.createElement('a'), { href: url, download: 'reporte-incidente.md' });
+            a.click(); URL.revokeObjectURL(url);
+        } else if (btn.dataset.accion === 'copiar') {
+            try { await navigator.clipboard.writeText(md); btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copiado'; }
+            catch { btn.textContent = 'No se pudo copiar'; }
+        }
+    });
+})();
+</script>
+{% endblock %}

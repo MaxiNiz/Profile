@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Sala {{ sesion.codigo_invite }} · Match de películas{% endblock %}
+
+{% block footer_extra %}<span title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Películas: datos e imágenes de <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (sin aval de TMDB). Plataformas: <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a></span>{% endblock %}
+
+{% block extra_css %}
+<style>
+    .codigo-grande { font-size: 2rem; font-weight: 800; font-stretch: 125%; letter-spacing: .08em; color: var(--tinta); }
+    .qr { width: 180px; height: 180px; background: #fff; border: 1px solid var(--cuadricula); border-radius: 8px; padding: 6px; }
+    .genero { position: absolute; opacity: 0; pointer-events: none; }
+    .genero + label { cursor: pointer; padding: .4rem .85rem; border-radius: 50px; border: 1px solid var(--linea-fuerte); background: var(--hoja); color: var(--tinta-2); font-weight: 500; user-select: none; }
+    .genero:checked + label { background: var(--petroleo-claro); border-color: var(--petroleo); color: var(--petroleo-osc); }
+    .genero:checked + label::before { content: "\F26E"; font-family: "bootstrap-icons"; margin-right: .3rem; }
+    .genero:focus-visible + label { outline: 3px solid var(--petroleo); outline-offset: 2px; }
+    .persona { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid var(--cuadricula-fina); }
+    .persona .quitar { margin-left: auto; background: none; border: 1px solid var(--cuadricula); color: var(--muted); border-radius: 6px; font-size: .8rem; padding: .15rem .5rem; }
+    .persona .quitar:hover { color: var(--cota); border-color: var(--cota); }
+    .persona .avatar { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--petroleo); color: var(--sobre-acento); font-weight: 700; font-size: .85rem; }
+    .plataformas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; }
+    .plataforma { position: absolute; opacity: 0; pointer-events: none; }
+    .plataforma + label { display: flex; align-items: center; gap: .55rem; cursor: pointer; padding: .45rem .6rem; border: 1px solid var(--linea-fuerte); border-radius: 8px; background: var(--hoja); font-size: .88rem; line-height: 1.2; user-select: none; }
+    .plataforma + label img { border-radius: 6px; flex-shrink: 0; }
+    .plataforma + label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .plataforma:checked + label { border-color: var(--petroleo); background: var(--petroleo-claro); box-shadow: inset 0 0 0 1px var(--petroleo); }
+    .plataforma:focus-visible + label { outline: 3px solid var(--petroleo); outline-offset: 2px; }
+    .guardado { font-size: .85rem; color: var(--verde); opacity: 0; transition: opacity .2s; }
+    .guardado.visible { opacity: 1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1040px;">
+    <div class="tool-head">
+        <a class="volver" href="/peliculas"><i class="bi bi-arrow-left"></i>Match de películas</a>
+        <h1>Sala de espera</h1>
+        <p>Cuando estén todos, {% if es_creador %}tocá <strong>Empezar la votación</strong>{% else %}<strong>{{ creador }}</strong> empieza la votación{% endif %}. Todos van a ver las mismas películas en el mismo orden.</p>
+    </div>
+
+    <div class="row g-4 pb-5">
+        <div class="col-lg-5">
+            <div class="panel mb-4">
+                <h2 class="h5 mb-3">Invitá a los demás</h2>
+                <div class="d-flex gap-3 align-items-center flex-wrap">
+                    <img class="qr" onerror="this.style.display='none'" src="/peliculas/sesion/{{ sesion.codigo_invite }}/qr.svg" alt="Código QR para unirse a la sala {{ sesion.codigo_invite }}" width="180" height="180">
+                    <div>
+                        <small class="text-muted-2 d-block">Código de la sala</small>
+                        <div class="codigo-grande mb-2">{{ sesion.codigo_invite }}</div>
+                        <small class="text-muted-2">Escaneen el QR o compartí el link.</small>
+                    </div>
+                </div>
+                <div class="input-group input-group-sm mt-3">
+                    <input type="text" class="form-control" id="link-sesion" value="{{ link }}" readonly aria-label="Link de invitación">
+                    <button class="btn btn-ghost" type="button" id="btn-copiar"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+                    <a class="btn btn-brand" target="_blank" rel="noopener"
+                       href="https://wa.me/?text={{ ('¿Qué vemos? Sumate a la sala ' ~ sesion.codigo_invite ~ ': ' ~ link)|urlencode }}"><i class="bi bi-whatsapp"></i></a>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2 class="h5 mb-2">En la sala (<span id="n-personas">{{ personas|length }}</span>)</h2>
+                <div id="personas"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="panel mb-4">
+                <div class="d-flex justify-content-between align-items-baseline">
+                    <h2 class="h5 mb-1">¿Qué te gustaría ver, {{ yo }}?</h2>
+                    <span class="guardado" id="guardado"><i class="bi bi-check2 me-1"></i>Guardado</span>
+                </div>
+                <p class="text-muted-2 small mb-3">Marcá los géneros que te gustan. Si coinciden con los de los demás, se buscan esos; si no, los más elegidos.</p>
+                <form id="form-generos" class="d-flex flex-wrap gap-2">
+                    {% for id, nombre in generos %}
+                    <input type="checkbox" class="genero" name="generos" value="{{ id }}" id="g{{ id }}" {% if id in mis_generos %}checked{% endif %}>
+                    <label for="g{{ id }}">{{ nombre }}</label>
+                    {% endfor %}
+                </form>
+                <div class="alert alert-warning small mt-3 mb-0 d-none" id="aviso-migracion">
+                    No se pudieron guardar tus géneros. Falta correr <code>docs/migracion_002_peliculas.sql</code> en Supabase; mientras tanto se buscan películas populares.
+                </div>
+            </div>
+
+            {% if es_creador %}
+            <div class="panel">
+                <form action="/api/peliculas/buscar" method="post" class="row g-3 align-items-end">
+                    <input type="hidden" name="sesion_id" value="{{ sesion.id }}">
+                    {% if plataformas %}
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+                            <span class="form-label small mb-0">¿Qué plataformas tienen?</span>
+                            <small class="text-muted-2">Opcional. Si no marcás ninguna, se buscan en todas.</small>
+                        </div>
+                        <div class="plataformas mt-2">
+                            {% for p in plataformas %}
+                            <input type="checkbox" class="plataforma" name="plataformas" value="{{ p.id }}" id="pl{{ p.id }}">
+                            <label for="pl{{ p.id }}" title="{{ p.nombre }}">
+                                {% if p.logo %}<img src="{{ p.logo }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ p.nombre }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <small class="text-muted-2 d-block mt-2">Disponibilidad en {{ region }} según JustWatch. Se muestran películas que estén en al menos una de las marcadas.</small>
+                    </div>
+                    {% endif %}
+                    <div class="col-sm-5">
+                        <label class="form-label small" for="cantidad">Cantidad de películas</label>
+                        <select name="cantidad" id="cantidad" class="form-select">
+                            <option value="5">5, rápido</option>
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-7">
+                        <button type="submit" class="btn btn-brand w-100" id="btn-empezar" {% if personas|length < min_personas %}disabled{% endif %}>
+                            <i class="bi bi-play-fill me-1"></i>Empezar la votación
+                        </button>
+                    </div>
+                    <div class="col-12"><small class="text-muted-2" id="estado-empezar">
+                        {% if personas|length < min_personas %}Falta que se una al menos una persona más.{% else %}Ya pueden empezar.{% endif %}
+                    </small></div>
+                    {% if not tmdb %}<div class="col-12"><small class="text-muted-2">Modo demo: catálogo reducido. Configurá TMDB_READ_TOKEN para películas actuales.</small></div>{% endif %}
+                </form>
+            </div>
+            {% else %}
+            <div class="panel text-center py-4">
+                <div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
+                <p class="mb-0">Esperando a que <strong>{{ creador }}</strong> empiece. La pantalla cambia sola.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const codigo = {{ sesion.codigo_invite|tojson }};
+    const yo = {{ yo|tojson }};
+    const creador = {{ creador|tojson }};
+    const minPersonas = {{ min_personas }};
+    const form = document.getElementById('form-generos');
+    const guardado = document.getElementById('guardado');
+    let timer;
+
+    // Guardar géneros al tocar (con una pequeña espera por si marca varios seguidos)
+    form.addEventListener('change', () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const r = await fetch(`/api/peliculas/${codigo}/generos`, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+            if (r.ok) { guardado.classList.add('visible'); setTimeout(() => guardado.classList.remove('visible'), 1500); }
+            else if (r.status === 409) document.getElementById('aviso-migracion').classList.remove('d-none');
+        }, 350);
+    });
+
+    document.getElementById('btn-copiar').addEventListener('click', async (ev) => {
+        try { await navigator.clipboard.writeText(document.getElementById('link-sesion').value); ev.currentTarget.innerHTML = '<i class="bi bi-check2 me-1"></i>Copiado'; }
+        catch { document.getElementById('link-sesion').select(); }
+    });
+
+    const esCreador = {{ es_creador|tojson }};
+    const miRef = {{ mi_ref|tojson }};
+    const personasIniciales = {{ personas|tojson }};
+
+    async function quitar(p) {
+        if (!confirm(`¿Quitar a ${p.nombre} de la sala?`)) return;
+        const r = await fetch(`/api/peliculas/${codigo}/quitar/${p.ref}`, { method: 'POST', credentials: 'same-origin' });
+        if (r.ok) actualizar();
+        else alert((await r.json()).error || 'No se pudo quitar.');
+    }
+
+    function pintarPersonas(personas) {
+        const cont = document.getElementById('personas');
+        cont.replaceChildren(...personas.map(p => {
+            const fila = document.createElement('div'); fila.className = 'persona';
+            const av = document.createElement('span'); av.className = 'avatar'; av.textContent = (p.nombre[0] || '?').toUpperCase();
+            const nombre = document.createElement('span'); nombre.textContent = p.nombre;
+            if (p.ref === miRef) { const s = document.createElement('small'); s.className = 'text-muted-2'; s.textContent = ' (vos)'; nombre.append(s); }
+            else if (p.nombre === creador) { const s = document.createElement('small'); s.className = 'text-muted-2'; s.textContent = ' · creó la sala'; nombre.append(s); }
+            fila.append(av, nombre);
+            if (esCreador && p.ref !== miRef) {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'quitar'; b.textContent = 'Quitar';
+                b.setAttribute('aria-label', `Quitar a ${p.nombre}`); b.addEventListener('click', () => quitar(p));
+                fila.append(b);
+            }
+            return fila;
+        }));
+        document.getElementById('n-personas').textContent = personas.length;
+        const btn = document.getElementById('btn-empezar');
+        if (btn) {
+            btn.disabled = personas.length < minPersonas;
+            document.getElementById('estado-empezar').textContent = btn.disabled ? 'Falta que se una al menos una persona más.' : 'Ya pueden empezar.';
+        }
+    }
+    pintarPersonas(personasIniciales);
+
+    async function actualizar() {
+        try {
+            const r = await fetch(`/api/peliculas/estado/${codigo}`, { credentials: 'same-origin' });
+            if (!r.ok) return;
+            const e = await r.json();
+            if (e.empezo) { location.reload(); return; }
+            pintarPersonas(e.personas);
+        } catch { /* sin conexión: reintenta en el próximo ciclo */ }
+    }
+
+    // Estado liviano cada 3 s: quién entró y si ya empezó
+    setInterval(() => { if (!document.hidden) actualizar(); }, 3000);
+})();
+</script>
+{% endblock %}

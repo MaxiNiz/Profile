@@ -1,0 +1,27 @@
+# Deploy en Render (render.com): New + > Blueprint > elegir este repositorio.
+# Las variables marcadas con sync: false se cargan a mano en el panel (no van al repo).
+services:
+  - type: web
+    name: maxiniz-portfolio
+    runtime: python
+    plan: free
+    buildCommand: pip install -r app/requirements.txt
+    # --proxy-headers: Render está delante de la app; sin esto todas las visitas parecen venir de la misma IP
+    # (el límite de análisis del Mini-SOC sería compartido) y los links de invitación saldrían con http://
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY        # clave SECRETA (sb_secret_...)
+        sync: false
+      - key: TMDB_READ_TOKEN
+        sync: false
+      - key: ABUSEIPDB_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false

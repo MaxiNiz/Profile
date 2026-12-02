@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}Tokenización de activos explicada · WW{% endblock %}
+{% block description %}Simulador para entender la tokenización de activos reales: cómo se divide un activo en tokens, quién es titular de qué y cómo se reparten las rentas. Por WW, William Wilson desarrollo de software.{% endblock %}
+
+{% block extra_css %}
+<style>
+    .tk-hero { padding: 3.5rem 0 2.8rem; border-bottom: 1px solid var(--cuadricula); }
+    .tk-hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); font-stretch: 122%; line-height: 1.02; margin-bottom: 1rem; }
+    .tk-hero p { font-size: 1.12rem; color: var(--tinta-2); }
+    .marca-ww { display: inline-flex; align-items: center; gap: .5rem; font-weight: 650; color: var(--tinta); margin-bottom: 1.2rem; }
+    .marca-ww .logo { font-stretch: 125%; font-weight: 850; letter-spacing: -.04em; border: 2px solid var(--tinta); padding: 0 .35rem; border-radius: 4px; line-height: 1.3; }
+
+    /* activo dividido en parcelas: el activo es un plano y cada token una parcela */
+    .parcelas { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; background: var(--cuadricula); border: 2px solid var(--tinta); border-radius: 6px; padding: 2px; }
+    .parcelas span { aspect-ratio: 1; background: var(--hoja); transition: background .2s; }
+    .parcelas span.mia { background: var(--petroleo); }
+    .parcelas span.vendida { background: var(--barra); }
+
+    .resultado { border-top: 1px dashed var(--cuadricula); padding: .55rem 0; display: flex; justify-content: space-between; gap: 1rem; }
+    .resultado span:first-child { color: var(--muted); }
+    .resultado strong { font-variant-numeric: tabular-nums; text-align: right; }
+    .grande { font-size: 1.9rem; font-weight: 800; font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+    .tabla { width: 100%; font-size: .93rem; }
+    .tabla th { color: var(--muted); font-weight: 600; font-size: .82rem; padding: .45rem .4rem; border-bottom: 1px solid var(--cuadricula); }
+    .tabla td { padding: .5rem .4rem; border-bottom: 1px solid var(--cuadricula-fina); font-variant-numeric: tabular-nums; }
+    .bloque { border: 1px solid var(--cuadricula); border-left: 4px solid var(--verde); border-radius: 8px; padding: .7rem .9rem; margin-bottom: .55rem; background: var(--hoja); }
+    .bloque.roto { border-left-color: var(--cota); background: var(--cota-claro); }
+    .bloque .hash { font-family: var(--mono); font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
+    .bloque .hash b { color: var(--tinta-2); font-weight: 600; }
+    .cadena-estado { font-weight: 650; }
+    .pasos { list-style: none; padding: 0; margin: 0; counter-reset: paso; }
+    .pasos li { counter-increment: paso; display: grid; grid-template-columns: 2.6rem 1fr; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--cuadricula); }
+    .pasos li::before { content: counter(paso); width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 2px solid var(--tinta); display: grid; place-items: center; font-weight: 800; font-stretch: 112%; }
+    .pasos h3 { font-size: 1.08rem; margin-bottom: .2rem; }
+    .pasos p { margin: 0; color: var(--tinta-2); }
+    .servicios { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .servicios .panel h3 { font-size: 1.05rem; }
+    .servicios .panel p { color: var(--tinta-2); margin: 0; font-size: .97rem; }
+    @media (max-width: 767.98px) { .servicios { grid-template-columns: 1fr; } .parcelas { grid-template-columns: repeat(10, 1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="tk-hero plano-bg">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <div class="marca-ww"><span class="logo">WW</span>William Wilson, desarrollo de software</div>
+                <h1>Tokenización de activos, explicada con números</h1>
+                <p class="mb-4">Tokenizar es dividir la propiedad de un activo real (un departamento, un lote, una máquina) en partes digitales
+                    llamadas tokens. Cada token representa una fracción del activo y de lo que genera. Probalo abajo.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#simulador" class="btn btn-brand">Probar el simulador</a>
+                    <a href="#contacto-ww" class="btn btn-ghost">Tengo un proyecto</a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <figure class="panel mb-0" aria-label="Un activo dividido en 200 tokens">
+                    <div class="parcelas" id="parcelas-hero" aria-hidden="true"></div>
+                    <figcaption class="small text-muted-2 mt-2">Un activo dividido en 200 tokens. En color, los que tendría un inversor con el 12%.</figcaption>
+                </figure>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ============ SIMULADOR ============ -->
+<section class="section" id="simulador">
+    <div class="container">
+        <h2 class="section-title">1. Dividí un activo en tokens</h2>
+        <p class="section-lead">Cambiá los valores y mirá cuánto cuesta una parte y cuánto le corresponde de la renta.</p>
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="panel">
+                    <div class="mb-3">
+                        <label class="form-label" for="tipo">Activo de ejemplo</label>
+                        <select id="tipo" class="form-select">
+                            <option value="depto">Departamento en alquiler</option>
+                            <option value="local">Local comercial</option>
+                            <option value="lote">Lote urbano</option>
+                            <option value="maquina">Maquinaria agrícola en alquiler</option>
+                        </select>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label" for="valor">Valor (USD)</label>
+                            <input type="number" id="valor" class="form-control" min="1000" step="1000" inputmode="numeric">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="tokens">Cantidad de tokens</label>
+                            <input type="number" id="tokens" class="form-control" min="10" max="1000000" step="10" inputmode="numeric">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="renta">Renta mensual neta (USD)</label>
+                            <input type="number" id="renta" class="form-control" min="0" step="10" inputmode="numeric">
+                            <small class="text-muted-2">Lo que queda después de gastos, impuestos y administración. Valores de ejemplo, no proyecciones.</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="compra">Tokens que compraría una persona: <strong id="compra-txt"></strong></label>
+                            <input type="range" id="compra" class="form-range" min="1" step="1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="panel h-100">
+                    <div class="row g-4 mb-2">
+                        <div class="col-sm-6"><small class="text-muted-2">Precio por token</small><div class="grande" id="r-precio"></div></div>
+                        <div class="col-sm-6"><small class="text-muted-2">Participación de esa persona</small><div class="grande" id="r-pct"></div></div>
+                    </div>
+                    <div class="parcelas my-3" id="parcelas" aria-hidden="true"></div>
+                    <div class="resultado"><span>Inversión de esa persona</span><strong id="r-inversion"></strong></div>
+                    <div class="resultado"><span>Renta que le corresponde por mes</span><strong id="r-renta-mes"></strong></div>
+                    <div class="resultado"><span>Renta por año</span><strong id="r-renta-anio"></strong></div>
+                    <div class="resultado"><span>Renta anual sobre lo invertido</span><strong id="r-rend"></strong></div>
+                    <p class="small text-muted-2 mt-3 mb-0">La clave: con <strong id="r-minimo"></strong> alguien ya es dueño de una parte del activo, algo imposible si hubiera que comprarlo entero.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ REGISTRO ============ -->
+<section class="section plano-bg" style="border-top:1px solid var(--cuadricula);border-bottom:1px solid var(--cuadricula);">
+    <div class="container">
+        <h2 class="section-title">2. Quién es dueño de qué: el registro</h2>
+        <p class="section-lead">Cada operación queda en un registro encadenado: cada entrada incluye el hash de la anterior. Si alguien cambia un dato viejo, la cadena se rompe y se nota.</p>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="panel mb-4">
+                    <h3 class="h6 mb-3">Transferir tokens</h3>
+                    <form id="form-transfer" class="row g-2 align-items-end">
+                        <div class="col-4"><label class="form-label small" for="t-de">De</label><select id="t-de" class="form-select form-select-sm"></select></div>
+                        <div class="col-4"><label class="form-label small" for="t-a">A</label><select id="t-a" class="form-select form-select-sm"></select></div>
+                        <div class="col-4"><label class="form-label small" for="t-n">Tokens</label><input id="t-n" type="number" min="1" value="50" class="form-control form-control-sm"></div>
+                        <div class="col-12 d-flex gap-2 flex-wrap mt-2">
+                            <button class="btn btn-brand btn-sm" type="submit">Registrar transferencia</button>
+                            <button class="btn btn-ghost btn-sm" type="button" id="btn-renta">Repartir la renta del mes</button>
+                        </div>
+                    </form>
+                    <div class="alert alert-warning small py-2 mt-3 mb-0 d-none" id="t-error"></div>
+                </div>
+                <div class="panel">
+                    <h3 class="h6 mb-2">Titulares</h3>
+                    <table class="tabla">
+                        <thead><tr><th>Titular</th><th class="text-end">Tokens</th><th class="text-end">%</th><th class="text-end">Rentas cobradas</th></tr></thead>
+                        <tbody id="titulares"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <h3 class="h6 mb-0">Registro encadenado</h3>
+                        <span class="cadena-estado" id="cadena-estado"></span>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        <button class="btn btn-ghost btn-sm" type="button" id="btn-alterar"><i class="bi bi-pencil-square me-1"></i>Intentar alterar un registro</button>
+                        <button class="btn btn-ghost btn-sm d-none" type="button" id="btn-restaurar"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                    </div>
+                    <div id="bloques" aria-live="polite"></div>
+                    <p class="small text-muted-2 mb-0">En una blockchain, miles de computadoras guardan copias de este registro y validan cada entrada. Por eso un cambio así no solo se detecta: se rechaza.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ PROCESO ============ -->
+<section class="section">
+    <div class="container narrow" style="max-width: 860px;">
+        <h2 class="section-title">3. Cómo es el proceso real</h2>
+        <p class="section-lead">El simulador muestra la mecánica. En la práctica, tokenizar un activo tiene estos pasos.</p>
+        <ol class="pasos">
+            <li><div><h3>Activo y documentación</h3><p>Título, planos, mensura y datos catastrales que prueban que el activo existe y quién es el dueño.</p></div></li>
+            <li><div><h3>Estructura legal</h3><p>Un vehículo (por ejemplo un fideicomiso) que es el dueño legal del activo y cuyos derechos se representan en tokens. Se define con asesores legales y contables.</p></div></li>
+            <li><div><h3>Emisión de tokens</h3><p>Se crean los tokens en una blockchain con reglas claras: cantidad total, quién puede tenerlos y cómo se transfieren.</p></div></li>
+            <li><div><h3>Plataforma para inversores</h3><p>Registro, verificación de identidad, compra, panel con la tenencia de cada uno y documentación descargable.</p></div></li>
+            <li><div><h3>Rentas y reportes</h3><p>Distribución periódica de lo que genera el activo, en proporción a los tokens, con reportes para cada titular.</p></div></li>
+        </ol>
+    </div>
+</section>
+
+<!-- ============ WW ============ -->
+<section class="section pt-0">
+    <div class="container">
+        <h2 class="section-title">Qué hace WW en un proyecto de tokenización</h2>
+        <p class="section-lead">La parte tecnológica, de punta a punta.</p>
+        <div class="servicios">
+            <div class="panel"><h3><i class="bi bi-window-stack me-2 text-primary"></i>Plataforma web de inversores</h3><p>Registro, panel de tenencias, historial de operaciones y reportes, con el mismo stack que ya uso en sistemas en producción.</p></div>
+            <div class="panel"><h3><i class="bi bi-link-45deg me-2 text-primary"></i>Integración con blockchain</h3><p>Emisión y registro de tokens, y conexión de la plataforma con la red elegida.</p></div>
+            <div class="panel"><h3><i class="bi bi-map me-2 text-primary"></i>Datos del activo</h3><p>Ficha del activo con información catastral y geoespacial, a partir de mi experiencia en catastro y QGIS.</p></div>
+            <div class="panel"><h3><i class="bi bi-shield-lock me-2 text-primary"></i>Seguridad desde el diseño</h3><p>Control de accesos, registro de auditoría y pruebas de seguridad, desde mi formación en ciberseguridad (ISC2 CC).</p></div>
+        </div>
+
+        <div class="panel mt-4" style="border-left: 4px solid var(--ambar);">
+            <h3 class="h6"><i class="bi bi-bank me-2"></i>Marco regulatorio en Argentina</h3>
+            <p class="small text-muted-2 mb-2">Cuando los tokens se ofrecen al público como inversión, interviene la Comisión Nacional de Valores (CNV).
+                La <a href="https://www.argentina.gob.ar/node/468747" target="_blank" rel="noopener">Resolución General 1069/2025</a> creó el régimen de tokenización
+                de activos del mundo real y la <a href="https://www.argentina.gob.ar/node/504466" target="_blank" rel="noopener">Resolución General 1150/2026</a> lo amplió.</p>
+            <p class="small text-muted-2 mb-0">WW desarrolla la tecnología. La estructura legal, impositiva y financiera de cada proyecto se define con profesionales habilitados.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section class="section pt-0" id="contacto-ww">
+    <div class="container">
+        <div class="contacto">
+            <div>
+                <h2>¿Tenés un activo o un proyecto para tokenizar?</h2>
+                <p class="mb-0">Contame qué querés hacer y armamos juntos el alcance de la plataforma.</p>
+            </div>
+            <ul class="contacto-lista">
+                <li><a href="https://wa.me/5493624955134?text={{ 'Hola Maxi, quiero consultar por un proyecto de tokenización.'|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Escribir por WhatsApp</a></li>
+                <li><a href="mailto:maxiniz92@gmail.com?subject={{ 'Consulta: tokenización'|urlencode }}"><i class="bi bi-envelope"></i>maxiniz92@gmail.com</a></li>
+            </ul>
+        </div>
+        <p class="small text-muted-2 mt-3 mb-0">Simulación educativa con valores de ejemplo. No es una oferta de inversión ni asesoramiento financiero.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/sha256.js"></script>
+<script>
+(function () {
+    const usd = (n, dec = 0) => 'USD ' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const pct = n => n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) + '%';
+    const $ = id => document.getElementById(id);
+
+    // ---------- parcelas (dibujo del activo dividido) ----------
+    function dibujar(contenedor, total, mias, vendidas = 0) {
+        const celdas = 200;
+        if (contenedor.children.length !== celdas) contenedor.replaceChildren(...Array.from({ length: celdas }, () => document.createElement('span')));
+        const nMias = Math.round(celdas * mias / total), nVend = Math.round(celdas * vendidas / total);
+        [...contenedor.children].forEach((c, i) => { c.className = i < nMias ? 'mia' : (i < nMias + nVend ? 'vendida' : ''); });
+    }
+    dibujar($('parcelas-hero'), 100, 12);
+
+    // ---------- simulador ----------
+    const EJEMPLOS = {
+        depto:   { valor: 80000,  tokens: 1000, renta: 380 },
+        local:   { valor: 150000, tokens: 1500, renta: 900 },
+        lote:    { valor: 25000,  tokens: 500,  renta: 0 },
+        maquina: { valor: 120000, tokens: 1200, renta: 1100 },
+    };
+    function cargarEjemplo() {
+        const e = EJEMPLOS[$('tipo').value];
+        $('valor').value = e.valor; $('tokens').value = e.tokens; $('renta').value = e.renta;
+        $('compra').value = Math.round(e.tokens * 0.05);
+        calcular();
+    }
+    function calcular() {
+        const valor = Math.max(+$('valor').value || 0, 0);
+        const tokens = Math.max(Math.round(+$('tokens').value || 1), 1);
+        const renta = Math.max(+$('renta').value || 0, 0);
+        const compra = $('compra');
+        compra.max = tokens;
+        const n = Math.min(Math.max(+compra.value || 1, 1), tokens);
+        const precio = valor / tokens, part = n / tokens;
+        $('compra-txt').textContent = `${n.toLocaleString('es-AR')} de ${tokens.toLocaleString('es-AR')}`;
+        $('r-precio').textContent = usd(precio, precio < 100 ? 2 : 0);
+        $('r-pct').textContent = pct(part * 100);
+        $('r-inversion').textContent = usd(precio * n);
+        $('r-renta-mes').textContent = usd(renta * part, 2);
+        $('r-renta-anio').textContent = usd(renta * 12 * part, 2);
+        $('r-rend').textContent = valor ? pct(renta * 12 / valor * 100) : '—';
+        $('r-minimo').textContent = usd(precio, precio < 100 ? 2 : 0);
+        dibujar($('parcelas'), tokens, n, 0);
+        estado.tokens = tokens; estado.renta = renta;
+        if (registro.length === 0) reiniciarRegistro();
+    }
+    ['valor', 'tokens', 'renta', 'compra'].forEach(id => $(id).addEventListener('input', calcular));
+    $('tipo').addEventListener('change', () => { cargarEjemplo(); reiniciarRegistro(); });
+
+    // ---------- registro encadenado ----------
+    const estado = { tokens: 1000, renta: 0 };
+    let saldos = {}, cobrado = {}, registro = [], alterado = false;
+    const PERSONAS = ['Emisor', 'Ana', 'Bruno', 'Carla'];
+
+    function hashBloque(b) { return sha256(JSON.stringify({ n: b.n, op: b.op, datos: b.datos, previo: b.previo })); }
+    function agregar(op, datos) {
+        const previo = registro.length ? registro[registro.length - 1].hash : '0'.repeat(64);
+        const b = { n: registro.length + 1, op, datos, previo };
+        b.hash = hashBloque(b);
+        registro.push(b);
+    }
+    function reiniciarRegistro() {
+        saldos = { Emisor: estado.tokens, Ana: 0, Bruno: 0, Carla: 0 };
+        cobrado = { Emisor: 0, Ana: 0, Bruno: 0, Carla: 0 };
+        registro = []; alterado = false;
+        agregar('Emisión', { titular: 'Emisor', tokens: estado.tokens });
+        const tres = Math.round(estado.tokens * 0.1);
+        transferir('Emisor', 'Ana', tres, false); transferir('Emisor', 'Bruno', Math.round(tres / 2), false);
+        pintarRegistro();
+    }
+    function transferir(de, a, n, pintar = true) {
+        const err = $('t-error');
+        if (de === a) return mostrarError('Elegí dos titulares distintos.');
+        if (!(n > 0) || n > saldos[de]) return mostrarError(`${de} tiene ${saldos[de].toLocaleString('es-AR')} tokens: no alcanza para transferir ${n.toLocaleString('es-AR')}.`);
+        err.classList.add('d-none');
+        saldos[de] -= n; saldos[a] += n;
+        agregar('Transferencia', { de, a, tokens: n });
+        if (pintar) pintarRegistro();
+    }
+    function repartirRenta() {
+        if (!estado.renta) return mostrarError('Este activo no genera renta (por ejemplo un lote): no hay nada para repartir.');
+        $('t-error').classList.add('d-none');
+        const pagos = {};
+        PERSONAS.forEach(p => { if (saldos[p]) { pagos[p] = +(estado.renta * saldos[p] / estado.tokens).toFixed(2); cobrado[p] += pagos[p]; } });
+        agregar('Renta del mes', { total_usd: estado.renta, pagos });
+        pintarRegistro();
+    }
+    function mostrarError(msg) { const e = $('t-error'); e.textContent = msg; e.classList.remove('d-none'); }
+
+    function verificar() {
+        // Recalcula cada hash y controla que cada bloque apunte al anterior
+        let rota = -1;
+        registro.forEach((b, i) => {
+            const previoOk = i === 0 ? b.previo === '0'.repeat(64) : b.previo === registro[i - 1].hash;
+            if (rota < 0 && (hashBloque(b) !== b.hash || !previoOk)) rota = i;
+        });
+        return rota;
+    }
+    function describir(b) {
+        const d = b.datos;
+        if (b.op === 'Emisión') return `Se emiten ${d.tokens.toLocaleString('es-AR')} tokens a nombre de ${d.titular}`;
+        if (b.op === 'Transferencia') return `${d.de} transfiere ${d.tokens.toLocaleString('es-AR')} tokens a ${d.a}`;
+        return `Se reparten ${usd(d.total_usd, 2)}: ` + Object.entries(d.pagos).map(([p, v]) => `${p} ${usd(v, 2)}`).join(', ');
+    }
+    function pintarRegistro() {
+        $('titulares').replaceChildren(...PERSONAS.map(p => {
+            const tr = document.createElement('tr');
+            [p, saldos[p].toLocaleString('es-AR'), pct(saldos[p] / estado.tokens * 100), usd(cobrado[p], 2)].forEach((v, i) => {
+                const td = document.createElement('td'); td.textContent = v; if (i) td.className = 'text-end'; tr.append(td);
+            });
+            return tr;
+        }));
+        ['t-de', 't-a'].forEach((id, k) => {
+            const sel = $(id), actual = sel.value;
+            sel.replaceChildren(...PERSONAS.map(p => new Option(p, p)));
+            sel.value = actual || (k === 0 ? 'Emisor' : 'Carla');
+        });
+        const rota = verificar();
+        $('bloques').replaceChildren(...registro.slice().reverse().map(b => {
+            const div = document.createElement('div');
+            const i = b.n - 1;
+            div.className = 'bloque' + (rota >= 0 && i >= rota ? ' roto' : '');
+            const t = document.createElement('div'); t.className = 'd-flex justify-content-between gap-2';
+            const titulo = document.createElement('strong'); titulo.textContent = `#${b.n} ${b.op}`;
+            const marca = document.createElement('small'); marca.className = rota >= 0 && i >= rota ? 'text-danger' : 'text-success';
+            marca.textContent = rota >= 0 && i === rota ? 'alterado' : (rota >= 0 && i > rota ? 'cadena rota' : 'válido');
+            t.append(titulo, marca);
+            const p = document.createElement('div'); p.className = 'small my-1'; p.textContent = describir(b);
+            const h = document.createElement('div'); h.className = 'hash';
+            h.innerHTML = '<b>hash</b> ' + b.hash.slice(0, 32) + '…<br><b>anterior</b> ' + b.previo.slice(0, 32) + '…';
+            div.append(t, p, h);
+            return div;
+        }));
+        const est = $('cadena-estado');
+        est.className = 'cadena-estado ' + (rota >= 0 ? 'text-danger' : 'text-success');
+        est.innerHTML = rota >= 0 ? `<i class="bi bi-x-octagon me-1"></i>Cadena rota en el registro #${rota + 1}` : `<i class="bi bi-check-circle me-1"></i>Cadena válida (${registro.length} registros)`;
+        $('btn-restaurar').classList.toggle('d-none', !alterado);
+        $('btn-alterar').classList.toggle('d-none', alterado);
+    }
+
+    $('form-transfer').addEventListener('submit', e => { e.preventDefault(); transferir($('t-de').value, $('t-a').value, Math.round(+$('t-n').value)); });
+    $('btn-renta').addEventListener('click', repartirRenta);
+    let copia = null;
+    $('btn-alterar').addEventListener('click', () => {
+        // Alguien cambia en silencio una transferencia vieja para quedarse con más tokens
+        const b = registro.find(x => x.op === 'Transferencia');
+        if (!b) return;
+        copia = JSON.parse(JSON.stringify(b.datos));
+        b.datos.tokens = b.datos.tokens * 10;
+        alterado = true; pintarRegistro();
+    });
+    $('btn-restaurar').addEventListener('click', () => {
+        const b = registro.find(x => x.op === 'Transferencia');
+        if (b && copia) b.datos = copia;
+        alterado = false; pintarRegistro();
+    });
+
+    cargarEjemplo();
+    reiniciarRegistro();
+})();
+</script>
+{% endblock %}

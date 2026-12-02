@@ -1,0 +1,145 @@
+{% set etiquetas = {"critica": "Crítica", "alta": "Alta", "media": "Media", "baja": "Baja", "ninguno": "Sin alertas"} %}
+<div class="fade-in-up">
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="kpi">
+                <div class="label">Nivel de riesgo</div>
+                <div class="mt-2"><span class="sev sev-{{ r.nivel_riesgo }}" style="font-size:.95rem;">{{ etiquetas[r.nivel_riesgo] }}</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="kpi">
+                <div class="label">Alertas</div>
+                <div class="valor">{{ r.alertas|length }}</div>
+                <small class="text-secondary">
+                    {% for s in ["critica", "alta", "media"] %}{% if r.por_severidad[s] %}<span class="me-2">{{ r.por_severidad[s] }} {{ etiquetas[s]|lower }}</span>{% endif %}{% endfor %}
+                </small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="kpi">
+                <div class="label">Eventos analizados</div>
+                <div class="valor">{{ r.eventos }}</div>
+                <small class="text-secondary">de {{ r.total_lineas }} líneas · {{ r.nombre_formato }}</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="kpi">
+                <div class="label">IPs con alertas</div>
+                <div class="valor">{{ r.ips|length }}</div>
+                {% if r.rango[0] %}<small class="text-secondary">{{ r.rango[0].strftime("%d/%m %H:%M") }} → {{ r.rango[1].strftime("%d/%m %H:%M") }}</small>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    {% if r.timeline|length > 1 %}
+    <div class="glass mb-4" style="padding:1.3rem 1.5rem;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="text-white mb-0"><i class="bi bi-bar-chart me-2 text-primary"></i>Actividad en el tiempo</h6>
+            <small class="text-secondary">
+                <span class="leyenda-ev"></span> eventos
+                <span class="ms-3 leyenda-sosp"></span> vinculados a alertas
+            </small>
+        </div>
+        <div class="timeline" role="img" aria-label="Eventos por intervalo de tiempo">
+            {% for etiqueta, total, sosp in r.timeline %}
+            <div class="col-t" title="{{ etiqueta }} · {{ total }} eventos ({{ sosp }} sospechosos)">
+                {% if total %}
+                <div class="barra" style="height: {{ ((total - sosp) / max_barra * 100)|round(1) }}%;"></div>
+                <div class="barra-sosp" style="height: {{ (sosp / max_barra * 100)|round(1) }}%;{% if sosp == total %}border-radius:3px 3px 0 0;{% else %}border-radius:0;{% endif %}"></div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="timeline-labels">
+            <span>{{ r.timeline[0][0] }}</span>
+            <span>{{ r.timeline[r.timeline|length // 2][0] }}</span>
+            <span>{{ r.timeline[-1][0] }}</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Alertas -->
+        <div class="col-lg-7">
+            <h5 class="text-white mb-3"><i class="bi bi-bell me-2 text-warning"></i>Alertas priorizadas</h5>
+            {% if not r.alertas %}
+            <div class="glass text-center py-4">
+                <div style="font-size:2.5rem;">✅</div>
+                <p class="text-secondary mb-0">Ninguna regla se disparó con este log.</p>
+            </div>
+            {% endif %}
+            {% for a in r.alertas %}
+            <details class="alerta-card borde-{{ a.severidad }}" {% if loop.index <= 2 %}open{% endif %}>
+                <summary>
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <span class="sev sev-{{ a.severidad }}">{{ etiquetas[a.severidad] }}</span>
+                            <strong class="text-white ms-2">{{ a.titulo }}</strong>
+                        </div>
+                        <span class="text-secondary small text-nowrap">{{ a.cantidad }} ev.</span>
+                    </div>
+                    <div class="mt-2 small">
+                        <a class="mitre" href="{{ a.mitre_url }}" target="_blank" rel="noopener">{{ a.mitre_id }}</a>
+                        <span class="text-secondary"> · {{ a.mitre_nombre }}</span>
+                        {% if a.ip %}<span class="text-info ms-2"><i class="bi bi-hdd-network me-1"></i>{{ a.ip }}</span>{% endif %}
+                        {% if a.usuario %}<span class="text-light ms-2"><i class="bi bi-person me-1"></i>{{ a.usuario }}</span>{% endif %}
+                    </div>
+                </summary>
+                <p class="text-secondary small mt-2 mb-1">{{ a.descripcion }}</p>
+                <p class="small mb-0 recomendacion"><i class="bi bi-arrow-return-right me-1"></i>{{ a.recomendacion }}</p>
+                <pre class="evidencia">{% for n, linea in a.evidencia %}<span class="n">L{{ n }}</span> {{ linea }}
+{% endfor %}</pre>
+            </details>
+            {% endfor %}
+        </div>
+
+        <!-- IPs + reporte -->
+        <div class="col-lg-5">
+            {% if r.ips %}
+            <h5 class="text-white mb-3"><i class="bi bi-geo me-2 text-info"></i>IPs de mayor riesgo</h5>
+            <div class="glass mb-4" style="padding:1rem;">
+                <table class="tabla-ips">
+                    <thead><tr><th>IP</th><th>Score</th><th>Reputación</th></tr></thead>
+                    <tbody>
+                    {% for ip in r.ips[:10] %}
+                    <tr>
+                        <td><span class="font-monospace">{{ ip.ip }}</span><br><small class="text-secondary">{{ ip.eventos }} eventos · {{ ip.alertas|length }} alertas</small></td>
+                        <td><span class="score-bar"><span style="width: {{ ip.score }}%"></span></span> <small>{{ ip.score }}</small></td>
+                        <td>
+                            {% set rep = ip.reputacion %}
+                            {% if rep %}
+                                {% set color = {"maliciosa": "danger", "sospechosa": "warning", "sin reportes": "success"}.get(rep.veredicto, "dark") %}
+                                <span class="badge bg-{{ color }}">{{ rep.veredicto }}</span>
+                                {% if rep.abuse_score is not none %}<br><small class="text-secondary">AbuseIPDB {{ rep.abuse_score }}%{% if rep.pais %} · {{ rep.pais }}{% endif %}</small>{% endif %}
+                                {% if rep.vt_maliciosos is not none %}<br><small class="text-secondary">VirusTotal {{ rep.vt_maliciosos }}/{{ rep.vt_total }}</small>{% endif %}
+                                {% for err in rep.errores %}<br><small class="text-warning">{{ err }}</small>{% endfor %}
+                            {% else %}<small class="text-secondary">—</small>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% if es_ejemplo %}
+                <small class="text-secondary d-block mt-2"><i class="bi bi-info-circle me-1"></i>Los ejemplos usan IPs de documentación (RFC 5737), por eso no se consultan en threat intel.</small>
+                {% elif not r.fuentes_intel %}
+                <small class="text-secondary d-block mt-2"><i class="bi bi-info-circle me-1"></i>Threat intel desactivada: configurá ABUSEIPDB_API_KEY o VIRUSTOTAL_API_KEY.</small>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <h5 class="text-white mb-3"><i class="bi bi-file-earmark-medical me-2 text-success"></i>Reporte de incidente</h5>
+            <div class="glass" style="padding:1rem;">
+                <p class="text-secondary small">Resumen ejecutivo, alertas con evidencia, MITRE ATT&amp;CK y acciones recomendadas en Markdown (listo para un ticket o Jira).</p>
+                <textarea id="reporte-md" class="form-control mb-3" rows="8" readonly>{{ r.reporte_md }}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-futuristic btn-sm" data-accion="descargar"><i class="bi bi-download me-1"></i>Descargar .md</button>
+                    <button type="button" class="btn btn-outline-futuristic btn-sm" data-accion="copiar"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
