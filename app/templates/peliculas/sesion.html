@@ -1,123 +1,283 @@
 {% extends "base.html" %}
 
-{% block title %}Match de Películas{% endblock %}
+{% block title %}Votando · Sala {{ sesion.codigo_invite }}{% endblock %}
+
+{% block footer_extra %}<span title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Películas: datos e imágenes de <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (sin aval de TMDB). Plataformas: <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a></span>{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mazo { position: relative; max-width: 420px; margin: 0 auto; }
+    .carta { background: var(--hoja); border: 1px solid var(--cuadricula); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 40px -26px var(--sombra); touch-action: pan-y; user-select: none; transition: transform .25s ease, opacity .25s ease; }
+    .carta.sale-izq { transform: translateX(-120%) rotate(-12deg); opacity: 0; }
+    .carta.sale-der { transform: translateX(120%) rotate(12deg); opacity: 0; }
+    .carta .poster { aspect-ratio: 2 / 3; width: 100%; object-fit: cover; display: block; background: var(--cuadricula-fina); }
+    .poster-generado { aspect-ratio: 2 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem;
+        background-color: #0F1B2D; background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 24px 24px; }
+    .poster-generado i { font-size: 3rem; color: rgba(255,255,255,.35); }
+    .poster-generado span { color: #fff; font-size: 1.4rem; font-weight: 800; text-align: center; line-height: 1.2; }
+    .carta .info { padding: .9rem 1.1rem; }
+    .carta h2 { font-size: 1.3rem; margin: 0 0 .15rem; }
+    .sello { position: absolute; top: 1rem; padding: .3rem .8rem; border: 3px solid; border-radius: 8px; font-weight: 800; font-size: 1.4rem; opacity: 0; transform: rotate(-10deg); background: rgba(255,255,255,.9); }
+    .sello.si { left: 1rem; color: var(--verde); border-color: var(--verde); }
+    .sello.no { right: 1rem; color: var(--cota); border-color: var(--cota); transform: rotate(10deg); }
+    .botones { display: flex; justify-content: center; gap: 2rem; margin: 1.2rem 0 .4rem; }
+    .btn-voto { width: 68px; height: 68px; border-radius: 50%; font-size: 1.8rem; display: grid; place-items: center; background: var(--hoja); }
+    .btn-voto.no { color: var(--cota); border: 2px solid #EDB9AD; }
+    .btn-voto.si { color: var(--verde); border: 2px solid #B4D9C2; }
+    .btn-voto:hover { transform: scale(1.06); }
+    .btn-voto:active { transform: scale(.95); }
+    .progreso { height: 6px; background: var(--cuadricula-fina); border-radius: 3px; overflow: hidden; }
+    .progreso span { display: block; height: 100%; background: var(--petroleo); transition: width .25s; }
+    .prog { display: grid; grid-template-columns: 1fr auto auto; gap: .2rem .7rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--cuadricula-fina); font-size: .93rem; }
+    .prog .barra-p { grid-column: 1 / -1; height: 4px; background: var(--cuadricula-fina); border-radius: 2px; overflow: hidden; }
+    .prog .barra-p span { display: block; height: 100%; background: var(--petroleo); }
+    .prog.listo .barra-p span { background: var(--verde); }
+    .prog .quitar { background: none; border: 1px solid var(--cuadricula); color: var(--muted); border-radius: 6px; font-size: .78rem; padding: .1rem .45rem; }
+    .prog .quitar:hover { color: var(--cota); border-color: var(--cota); }
+    .match-item { display: flex; gap: .8rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--cuadricula-fina); }
+    .match-item img, .match-item .mini { width: 46px; height: 69px; object-fit: cover; border-radius: 6px; background: var(--tinta); flex-shrink: 0; }
+    dialog.match-modal { background: var(--hoja); color: var(--tinta); border: 1px solid var(--cuadricula); border-radius: 16px; padding: 0; max-width: 360px; width: calc(100% - 2rem); box-shadow: 0 30px 80px -20px rgba(15,27,45,.6); }
+    dialog.match-modal::backdrop { background: rgba(15,27,45,.55); }
+    dialog.match-modal .cab { background: var(--bloque); color: #fff; text-align: center; padding: 1.2rem; }
+    dialog.match-modal .cab h2 { color: #fff; margin: 0; font-stretch: 125%; }
+    .modal-poster { width: 100%; max-height: 46vh; aspect-ratio: 2/3; object-fit: cover; display: block; }
+    #modal-cuerpo .poster-generado { aspect-ratio: auto; height: 34vh; }
+    @media (max-width: 575.98px) { .carta .poster, .carta .poster-generado { max-height: 52vh; aspect-ratio: auto; height: 52vh; } .tool-head { padding: 1.4rem 0 1rem; margin-bottom: 1rem; } }
+    @media (prefers-reduced-motion: reduce) { .carta { transition: none; } }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="row">
-        <div class="col-lg-8 mx-auto">
-            
-            <div class="glass mb-4">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <h1 class="gradient-text">🎬 Match</h1>
-                        <span class="badge bg-primary">Código: {{ sesion.codigo_invite }}</span>
-                        <span class="badge bg-success">👥 {{ usuarios|length }}</span>
-                    </div>
-                    <a href="/peliculas" class="btn btn-outline-secondary">Salir</a>
-                </div>
-                <div class="mt-2">
-                    {% for u in usuarios %}
-                    <span class="badge bg-dark">{{ u.nombre }}{% if u.nombre == creador %} ⭐{% endif %}</span>
-                    {% endfor %}
-                </div>
+<div class="container pb-5" style="max-width: 1040px;">
+    <div class="tool-head">
+        <a class="volver" href="/peliculas"><i class="bi bi-arrow-left"></i>Match de películas</a>
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+            <div>
+                <h1 class="mb-1">Sala {{ sesion.codigo_invite }}</h1>
+                <p class="mb-0">Votás como <strong>{{ yo }}</strong>. Hay match cuando las {{ personas|length }} personas votan que sí.</p>
             </div>
+            <small class="text-muted-2">Atajos: ← no, → sí. En el celular podés deslizar.</small>
+        </div>
+    </div>
 
-            <!-- CREADOR: Cargar películas -->
-            {% if usuario_actual == creador and not peliculas %}
-            <div class="glass mb-4">
-                <h5>🎯 Cargar Películas</h5>
-                <form action="/api/peliculas/buscar" method="post">
-                    <input type="hidden" name="sesion_id" value="{{ sesion.id }}">
-                    <button type="submit" class="btn btn-futuristic w-100">Cargar 5 películas</button>
-                </form>
-            </div>
-            {% endif %}
-
-            <!-- INVITADO: Esperando -->
-            {% if usuario_actual != creador and not peliculas %}
-            <div class="glass text-center py-5">
-                <h4>⏳ Esperando a {{ creador }}...</h4>
-                <button class="btn btn-futuristic mt-3" onclick="location.reload()">Actualizar</button>
-            </div>
-            {% endif %}
-
-            <!-- MATCH -->
-            {% if matches %}
-            <div class="glass mb-4" style="border:3px solid #ff4081;">
-                <h2 class="text-white">💖 ¡MATCH!</h2>
-                {% for m in matches %}
-                <div class="row align-items-center">
-                    <div class="col-4">
-                        <img src="{{ m.poster_url }}" style="width:100%;border-radius:8px;">
-                    </div>
-                    <div class="col-8">
-                        <h3 class="text-white">{{ m.titulo }}</h3>
-                        <span class="badge bg-success">✅ Match</span>
-                    </div>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="mazo">
+                <div class="d-flex justify-content-between small text-muted-2 mb-2">
+                    <span id="contador"></span><span>{{ total }} películas en total</span>
                 </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            <!-- PELÍCULAS -->
-            {% if peliculas and not matches %}
-            <div id="pelicula-container">
-                {% set peli = peliculas[0] %}
-                <div class="glass text-center">
-                    <div style="width:100%;height:400px;overflow:hidden;border-radius:16px;">
-                        <img src="{{ peli.poster_url }}" style="width:100%;height:100%;object-fit:cover;">
-                    </div>
-                    <h4 class="mt-2">{{ peli.titulo }}</h4>
-                    <p>{{ peli.anio }}</p>
-                    <p>{{ peli.generos|join(' • ') }}</p>
-                    
-                    <div style="display:flex;gap:2rem;justify-content:center;margin-top:1rem;">
-                        <button style="width:70px;height:70px;border-radius:50%;font-size:2rem;background:rgba(220,53,69,0.15);color:#dc3545;border:2px solid rgba(220,53,69,0.3);" 
-                                hx-post="/api/peliculas/votar" 
-                                hx-vals='{"pelicula_id": "{{ peli.id }}", "voto": "false", "usuario_nombre": "{{ usuario_actual }}"}'
-                                hx-target="#pelicula-container"
-                                hx-swap="outerHTML">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                        <button style="width:70px;height:70px;border-radius:50%;font-size:2rem;background:rgba(40,167,69,0.15);color:#28a745;border:2px solid rgba(40,167,69,0.3);"
-                                hx-post="/api/peliculas/votar"
-                                hx-vals='{"pelicula_id": "{{ peli.id }}", "voto": "true", "usuario_nombre": "{{ usuario_actual }}"}'
-                                hx-target="#pelicula-container"
-                                hx-swap="outerHTML">
-                            <i class="bi bi-heart-fill"></i>
-                        </button>
-                    </div>
+                <div class="progreso mb-3"><span id="barra"></span></div>
+                <div id="zona-carta" aria-live="polite"></div>
+                <div class="botones" id="botones">
+                    <button class="btn-voto no" id="btn-no" type="button" aria-label="No me gusta"><i class="bi bi-x-lg"></i></button>
+                    <button class="btn-voto si" id="btn-si" type="button" aria-label="Me gusta"><i class="bi bi-heart-fill"></i></button>
                 </div>
+                <div id="fin" class="panel text-center d-none">
+                    <div class="icon-badge mx-auto mb-2"><i class="bi bi-check2-all"></i></div>
+                    <h2 class="h5">Ya votaste todas</h2>
+                    <p class="text-muted-2 mb-0 mx-auto">Cuando los demás terminen, los matches aparecen acá al lado sin recargar.</p>
+                </div>
+                <div id="error" class="alert alert-danger d-none mt-3"></div>
             </div>
-            {% endif %}
-            
+        </div>
+
+        <div class="col-lg-5">
+            <div class="panel mb-4">
+                <h2 class="h5 mb-2">Cómo van</h2>
+                <div id="progreso-personas"></div>
+                <p class="small text-muted-2 mb-0 mt-2" id="aviso-trabado" hidden>
+                    Si alguien no va a votar (por ejemplo, un nombre repetido), {% if es_creador %}quitalo con el botón{% else %}pedile a {{ creador }} que lo quite{% endif %}: el match se calcula con los que quedan.
+                </p>
+            </div>
+            <div class="panel">
+                <h2 class="h5 mb-1">Matches</h2>
+                <p class="small text-muted-2 mb-2">Películas que eligieron todos.</p>
+                <div id="matches"></div>
+                <p class="small text-muted-2 mb-0" id="sin-matches">Todavía ninguno. Hay match cuando todos votan que sí a la misma película.</p>
+            </div>
         </div>
     </div>
 </div>
 
+<dialog class="match-modal" id="modal-match" aria-labelledby="modal-titulo">
+    <div class="cab"><div style="font-size:2.2rem;" aria-hidden="true">💖</div><h2 id="modal-titulo">¡Es un match!</h2></div>
+    <div id="modal-cuerpo"></div>
+    <div class="p-3 text-center"><button class="btn btn-brand w-100" id="cerrar-modal" type="button">Seguir votando</button></div>
+</dialog>
+
+<script id="datos" type="application/json">{{ {"pendientes": pendientes, "matches": matches, "total": total, "codigo": sesion.codigo_invite, "personas": personas, "mi_ref": mi_ref, "es_creador": es_creador}|tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-// Recargar cada 3 segundos para ver cambios
-setInterval(() => {
-    fetch(window.location.href)
-        .then(r => r.text())
-        .then(html => {
-            if (html.includes('MATCH') && !document.querySelector('.glass[style*="border:3px solid #ff4081;"]')) {
-                location.reload();
-            }
-            if (html.includes('pelicula-container') && !document.getElementById('pelicula-container')) {
-                location.reload();
-            }
-            // Si hay más usuarios, recargar
-            const match = html.match(/👥 (\d+)/);
-            if (match) {
-                const current = document.querySelector('.badge.bg-success');
-                if (current && !current.textContent.includes(match[1])) {
-                    location.reload();
-                }
-            }
-        })
-        .catch(() => {});
-}, 3000);
+(function () {
+    const datos = JSON.parse(document.getElementById('datos').textContent);
+    const cola = datos.pendientes.slice();
+    const vistos = new Set(datos.matches.map(m => m.id));
+    const zona = document.getElementById('zona-carta');
+    const modal = document.getElementById('modal-match');
+    let votadas = datos.total - cola.length;
+    let bloqueado = false;
+
+    function el(tag, clase, texto) { const e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
+
+    function poster(p, clase) {
+        if (p.poster) { const img = el('img', clase); img.src = p.poster; img.alt = ''; img.draggable = false; return img; }
+        const g = el('div', 'poster-generado'); g.append(el('i', 'bi bi-film'), el('span', null, p.titulo)); return g;
+    }
+
+    // Precarga de los próximos pósters para que el cambio sea instantáneo
+    function precargar() { cola.slice(1, 4).forEach(p => { if (p.poster) { const i = new Image(); i.src = p.poster; } }); }
+
+    function pintar() {
+        zona.replaceChildren();
+        document.getElementById('contador').textContent = cola.length ? `Película ${votadas + 1} de ${datos.total}` : 'Terminaste';
+        document.getElementById('barra').style.width = `${(votadas / Math.max(datos.total, 1)) * 100}%`;
+        if (!cola.length) {
+            document.getElementById('botones').classList.add('d-none');
+            document.getElementById('fin').classList.remove('d-none');
+            return;
+        }
+        const p = cola[0];
+        const carta = el('article', 'carta');
+        carta.style.position = 'relative';
+        carta.append(poster(p, 'poster'), el('span', 'sello si', 'ME GUSTA'), el('span', 'sello no', 'NO'));
+        const info = el('div', 'info');
+        info.append(el('h2', null, p.titulo), el('div', 'small text-muted-2', [p.anio, p.generos.join(', ')].filter(Boolean).join('. ')));
+        carta.append(info);
+        zona.append(carta);
+        activarDeslizar(carta);
+        precargar();
+    }
+
+    async function enviar(p, voto) {
+        const cuerpo = new URLSearchParams({ pelicula_id: p.id, voto: voto ? 'true' : 'false' });
+        for (let intento = 0; intento < 3; intento++) {
+            try {
+                const r = await fetch('/api/peliculas/votar', { method: 'POST', body: cuerpo, credentials: 'same-origin' });
+                const res = await r.json();
+                if (r.status === 403) { mostrarError(res.error); return; }
+                if (res.match) agregarMatch(res.match, true);
+                return;
+            } catch { await new Promise(ok => setTimeout(ok, 800 * (intento + 1))); }
+        }
+        mostrarError('No se pudo guardar un voto. Revisá tu conexión y recargá la página.');
+    }
+
+    function votar(voto) {
+        if (bloqueado || !cola.length) return;
+        bloqueado = true;
+        const p = cola[0];
+        const carta = zona.querySelector('.carta');
+        if (carta) carta.classList.add(voto ? 'sale-der' : 'sale-izq');
+        enviar(p, voto);                       // se guarda en segundo plano
+        setTimeout(() => { cola.shift(); votadas++; pintar(); bloqueado = false; }, 180);
+    }
+
+    function agregarMatch(m, avisar) {
+        if (vistos.has(m.id)) return;
+        vistos.add(m.id);
+        const fila = el('div', 'match-item');
+        const mini = m.poster ? poster(m, null) : el('div', 'mini');
+        if (m.poster) mini.className = '';
+        const txt = el('div'); txt.append(el('strong', null, m.titulo), el('div', 'small text-muted-2', m.anio));
+        fila.append(mini, txt);
+        document.getElementById('matches').prepend(fila);
+        document.getElementById('sin-matches').classList.add('d-none');
+        // si la película estaba en la cola, se saca (ya no hace falta votarla)
+        const i = cola.findIndex(p => p.id === m.id);
+        if (i > 0) { cola.splice(i, 1); votadas++; }
+        if (avisar) {
+            const cuerpo = document.getElementById('modal-cuerpo');
+            cuerpo.replaceChildren(poster(m, 'modal-poster'));
+            const t = el('div', 'p-3 pb-0 text-center'); t.append(el('h3', 'h5 mb-0', m.titulo), el('small', 'text-muted-2', m.anio));
+            cuerpo.append(t);
+            if (typeof modal.showModal === 'function' && !modal.open) modal.showModal();
+        }
+    }
+
+    function mostrarError(msg) { const e = document.getElementById('error'); e.textContent = msg; e.classList.remove('d-none'); }
+
+    // Deslizar con el dedo o el mouse
+    function activarDeslizar(carta) {
+        let x0 = null, dx = 0;
+        const si = carta.querySelector('.sello.si'), no = carta.querySelector('.sello.no');
+        carta.addEventListener('pointerdown', e => { x0 = e.clientX; carta.style.transition = 'none'; carta.setPointerCapture(e.pointerId); });
+        carta.addEventListener('pointermove', e => {
+            if (x0 === null) return;
+            dx = e.clientX - x0;
+            carta.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`;
+            si.style.opacity = Math.max(0, dx / 100); no.style.opacity = Math.max(0, -dx / 100);
+        });
+        const soltar = () => {
+            if (x0 === null) return;
+            carta.style.transition = ''; x0 = null;
+            if (Math.abs(dx) > 90) { carta.style.transform = ''; votar(dx > 0); }
+            else { carta.style.transform = ''; si.style.opacity = 0; no.style.opacity = 0; }
+            dx = 0;
+        };
+        carta.addEventListener('pointerup', soltar);
+        carta.addEventListener('pointercancel', soltar);
+    }
+
+    document.getElementById('btn-si').addEventListener('click', () => votar(true));
+    document.getElementById('btn-no').addEventListener('click', () => votar(false));
+    document.getElementById('cerrar-modal').addEventListener('click', () => modal.close());
+    document.addEventListener('keydown', e => {
+        if (modal.open || e.target.matches('input, textarea, select')) return;
+        if (e.key === 'ArrowRight') votar(true);
+        if (e.key === 'ArrowLeft') votar(false);
+    });
+
+    // ---- progreso de cada persona (y quitar a quien no va a votar) ----
+    function pintarProgreso(personas, total) {
+        const cont = document.getElementById('progreso-personas');
+        cont.replaceChildren(...personas.map(p => {
+            const fila = el('div', 'prog' + (p.votos >= total ? ' listo' : ''));
+            const nombre = el('span', null, p.nombre + (p.ref === datos.mi_ref ? ' (vos)' : ''));
+            const n = el('small', 'text-muted-2', `${p.votos}/${total}`);
+            fila.append(nombre, n);
+            if (datos.es_creador && p.ref !== datos.mi_ref) {
+                const b = el('button', 'quitar', 'Quitar'); b.type = 'button';
+                b.setAttribute('aria-label', `Quitar a ${p.nombre}`);
+                b.addEventListener('click', () => quitarPersona(p));
+                fila.append(b);
+            } else fila.append(el('span'));
+            const barra = el('div', 'barra-p'); const relleno = el('span');
+            relleno.style.width = `${Math.min(100, p.votos / Math.max(total, 1) * 100)}%`;
+            barra.append(relleno); fila.append(barra);
+            return fila;
+        }));
+        // pista si alguien quedó en 0 mientras otro ya terminó
+        const alguienTermino = personas.some(p => p.votos >= total);
+        document.getElementById('aviso-trabado').hidden = !(alguienTermino && personas.some(p => p.votos === 0));
+    }
+
+    async function quitarPersona(p) {
+        if (!confirm(`¿Quitar a ${p.nombre} de la sala? Sus votos se borran y los matches se recalculan.`)) return;
+        const r = await fetch(`/api/peliculas/${datos.codigo}/quitar/${p.ref}`, { method: 'POST', credentials: 'same-origin' });
+        const res = await r.json();
+        if (!r.ok) { mostrarError(res.error || 'No se pudo quitar.'); return; }
+        res.nuevos_matches.forEach(m => agregarMatch(m, true));
+        consultarEstado();
+    }
+
+    async function consultarEstado() {
+        try {
+            const r = await fetch(`/api/peliculas/estado/${datos.codigo}`, { credentials: 'same-origin' });
+            if (!r.ok) return;
+            const e = await r.json();
+            pintarProgreso(e.personas, e.total);
+            e.matches.forEach(m => agregarMatch(m, !vistos.has(m.id)));
+        } catch { /* reintenta en el próximo ciclo */ }
+    }
+
+    datos.matches.forEach(m => agregarMatch(m, false));
+    pintarProgreso(datos.personas, datos.total);
+    pintar();
+
+    // Matches y progreso de los demás (también cuando vota otra persona)
+    setInterval(() => { if (!document.hidden) consultarEstado(); }, 3000);
+})();
 </script>
 {% endblock %}

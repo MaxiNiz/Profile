@@ -1,113 +1,175 @@
 {% extends "base.html" %}
 
+{% block title %}{{ grupo.nombre }} · Divisor de Gastos{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chk-miembro { position: absolute; opacity: 0; pointer-events: none; }
+    .chk-miembro + label { cursor: pointer; padding: .4rem .9rem; border-radius: 50px; border: 1px solid var(--linea-fuerte); background: var(--hoja); color: var(--tinta-2); font-weight: 500; user-select: none; }
+    .chk-miembro + label::before { content: "\F28A"; font-family: "bootstrap-icons"; margin-right: .4rem; color: var(--muted); }
+    .chk-miembro:checked + label { background: var(--petroleo-claro); border-color: var(--petroleo); color: var(--petroleo-osc); }
+    .chk-miembro:checked + label::before { content: "\F26B"; color: var(--petroleo); }
+    .chk-miembro:focus-visible + label { outline: 3px solid var(--petroleo); outline-offset: 2px; }
+    .gasto-item { background: var(--plano); padding: .8rem 1rem; margin: .5rem 0; border-radius: 8px; border-left: 3px solid var(--petroleo); }
+    .gasto-item.pago { border-left-color: var(--verde); background: var(--verde-claro); }
+    .btn-icono { background: none; border: none; color: var(--muted); padding: 2px 6px; border-radius: 6px; }
+    .btn-icono:hover { color: var(--cota); background: var(--cota-claro); }
+    .kpi-mini { background: var(--hoja); border: 1px solid var(--cuadricula); border-radius: var(--radio); padding: .9rem 1.1rem; height: 100%; }
+    .kpi-mini .v { font-size: 1.5rem; font-weight: 750; font-stretch: 112%; color: var(--tinta); font-variant-numeric: tabular-nums; }
+    .kpi-mini .l { font-size: .85rem; color: var(--muted); }
+    .monto { font-variant-numeric: tabular-nums; }
+    .hint-consumo { color: var(--ambar); background: var(--ambar-claro); border-radius: 6px; padding: .45rem .7rem; font-size: .85rem; }
+    .invitar { background: var(--petroleo-claro); border-radius: var(--radio); }
+</style>
+{% endblock %}
+
 {% block content %}
+<div id="aviso" class="alert alert-warning d-none" role="alert" style="position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);z-index:1050;max-width:90vw;box-shadow:0 10px 30px -10px rgba(15,27,45,.4);"></div>
 <div class="container py-4">
     <div class="row">
         <div class="col-lg-10 mx-auto">
 
             <!-- HEADER DEL GRUPO -->
             <div class="glass fade-in-up mb-4">
-                <div class="d-flex justify-content-between align-items-start flex-wrap">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
                     <div>
-                        <h1 class="gradient-text display-5 fw-bold">
+                        <h1 class="display-6 mb-2">
                             <i class="bi bi-people-fill me-2"></i>{{ grupo.nombre }}
                         </h1>
-                        {% if grupo.descripcion %}
-                        <p class="text-secondary">{{ grupo.descripcion }}</p>
-                        {% endif %}
-                        <div class="d-flex flex-wrap gap-2 mt-2">
-                            <span class="badge bg-primary">📋 Código: {{ grupo.codigo_invite }}</span>
-                            <span class="badge bg-info">👤 Creado por: {{ grupo.creado_por }}</span>
-                            <span class="badge bg-success">👥 {{ miembros|length }} miembros</span>
+                        {% if grupo.descripcion %}<p class="text-secondary mb-2">{{ grupo.descripcion }}</p>{% endif %}
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge bg-primary">Código: {{ grupo.codigo_invite }}</span>
+                            <span class="badge bg-info">Creado por {{ grupo.creado_por }}</span>
+                            <span class="badge bg-success">{{ miembros|length }} miembros</span>
                         </div>
                     </div>
-                    <a href="/gastos" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-left me-1"></i>Salir
-                    </a>
+                    <a href="/gastos" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Salir</a>
                 </div>
 
-                <!-- MIEMBROS -->
-                <div class="mt-3">
-                    <h6 class="text-secondary small mb-2">👥 Miembros del grupo</h6>
-                    <div class="d-flex flex-wrap gap-2">
-                        {% for miembro in miembros_detalle %}
-                        <span class="badge bg-dark text-light px-3 py-2" style="display: inline-flex; align-items: center; gap: 6px;">
-                            <i class="bi bi-person-circle text-primary"></i>
-                            <span>{{ miembro.alias }}</span>
-                            {% if miembro.alias_pago %}
-                            <span class="text-primary" style="font-size: 0.6rem; opacity: 0.8;" title="Alias de pago">
-                                <i class="bi bi-credit-card"></i> {{ miembro.alias_pago }}
-                            </span>
-                            {% endif %}
-                        </span>
-                        {% endfor %}
+                {% if yo %}<p class="small text-muted-2 mt-2 mb-0">Entraste como <strong class="text-ink">{{ yo }}</strong>.</p>{% endif %}
+
+                <div class="row g-3 mt-1">
+                    <!-- Invitar -->
+                    <div class="col-lg-6">
+                        <div class="p-3 invitar h-100">
+                            <p class="small fw-semibold mb-2"><i class="bi bi-person-plus me-1"></i>Invitá a tus amigos</p>
+                            <div class="d-flex gap-3 align-items-center">
+                                <img onerror="this.style.display='none'" src="/grupo/{{ grupo.id }}/qr.svg" alt="Código QR para unirse al grupo" width="104" height="104"
+                                     style="background:#fff;border-radius:6px;padding:4px;border:1px solid var(--cuadricula);">
+                                <div class="flex-grow-1" style="min-width:0;">
+                                    <input type="text" class="form-control form-control-sm mb-2" id="link-invitacion" value="{{ link_invitacion }}" readonly aria-label="Link de invitación">
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button class="btn btn-ghost btn-sm" type="button" id="btn-copiar"><i class="bi bi-clipboard me-1"></i>Copiar link</button>
+                                        <a class="btn btn-brand btn-sm" href="{{ whatsapp }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <small class="text-secondary">Si ves un alias de pago, podés transferirle directamente</small>
+
+                    <!-- Personas -->
+                    <div class="col-lg-6" id="personas">
+                        <div class="p-3 h-100" style="border:1px solid var(--cuadricula);border-radius:var(--radio);">
+                            <p class="small fw-semibold mb-2"><i class="bi bi-people me-1"></i>Personas ({{ miembros|length }})</p>
+                            <ul class="list-unstyled mb-2">
+                                {% for m in miembros_detalle %}
+                                <li class="d-flex justify-content-between align-items-center py-1" style="border-bottom:1px solid var(--cuadricula-fina);">
+                                    <span>{{ m.alias }}{% if m.alias == yo %} <small class="text-muted-2">(vos)</small>{% endif %}
+                                        {% if m.alias_pago %}<small class="text-muted-2 ms-1"><i class="bi bi-credit-card"></i> {{ m.alias_pago }}</small>{% endif %}</span>
+                                    {% if not m.con_movimientos and miembros|length > 1 %}
+                                    <button class="btn-icono" title="Quitar a {{ m.alias }}" aria-label="Quitar a {{ m.alias }}"
+                                            hx-post="/api/grupos/{{ grupo.id }}/miembros/{{ m.id }}/eliminar"
+                                            hx-confirm="¿Quitar a {{ m.alias }} del grupo?"><i class="bi bi-x-lg"></i></button>
+                                    {% endif %}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            {% if error_miembro %}<div class="alert alert-danger small py-2 mb-2">{{ error_miembro }}</div>{% endif %}
+                            <form action="/api/grupos/{{ grupo.id }}/miembros" method="post" class="d-flex gap-2">
+                                <input type="text" name="alias" class="form-control form-control-sm" placeholder="Agregar persona (ej: Abuela)" maxlength="40" required aria-label="Nombre de la persona">
+                                <button type="submit" class="btn btn-ghost btn-sm text-nowrap"><i class="bi bi-plus-lg me-1"></i>Agregar</button>
+                            </form>
+                            <small class="text-muted-2 d-block mt-1">Para quien no usa la app. Solo se puede quitar a alguien sin gastos cargados.</small>
+                        </div>
+                    </div>
                 </div>
             </div>
 
+            <!-- RESUMEN -->
+            {% if total %}
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3"><div class="kpi-mini"><div class="l">Total gastado</div><div class="v">$ {{ (total)|ars }}</div></div></div>
+                <div class="col-6 col-md-3"><div class="kpi-mini"><div class="l">Por persona (prom.)</div><div class="v">$ {{ (total / (miembros|length or 1))|ars }}</div></div></div>
+                <div class="col-12 col-md-6"><div class="kpi-mini h-100">
+                    <div class="l mb-1">Quién puso más</div>
+                    {% for alias, monto in gasto_por_persona[:3] %}
+                    <div class="d-flex justify-content-between small"><span class="text-light">{{ alias }}</span><span class="text-secondary monto">$ {{ (monto)|ars }}</span></div>
+                    {% endfor %}
+                </div></div>
+            </div>
+            {% endif %}
+
             <!-- FORMULARIO AGREGAR GASTO -->
-            <div class="glass mb-4">
-                <h5 class="text-white mb-3">
-                    <i class="bi bi-plus-circle me-2 text-primary"></i>Agregar Compra
-                </h5>
+            <div class="glass mb-4" id="nuevo-gasto">
+                <h5 class="text-white mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Agregar compra</h5>
 
-                <div class="alert alert-info small">
-                    <i class="bi bi-info-circle me-2"></i>
-                    <strong>¿Cómo funciona?</strong> Cada persona carga sus propias compras.
-                    <br>Ejemplo: Maxi compró "Tomate, Lechuga" por $1.00 y lo divide entre Maxi, Marge y Homero.
+                {% if errores %}
+                <div class="alert alert-danger small">
+                    {% for err in errores %}<div><i class="bi bi-exclamation-circle me-1"></i>{{ err }}</div>{% endfor %}
                 </div>
+                {% endif %}
+                {% set f = form or {} %}
 
-                <form action="/api/gastos" method="post">
+                <form action="/api/gastos" method="post" id="form-gasto">
                     <input type="hidden" name="grupo_id" value="{{ grupo.id }}">
-
                     <div class="row g-3">
-                        <div class="col-12">
-                            <label class="form-label text-secondary small">¿Qué compraste? *</label>
-                            <input type="text" name="nombre" class="form-control bg-dark text-white border-secondary"
-                                   placeholder="Ej: Tomate, Lechuga, Vino" required>
-                            <small class="text-secondary">Podés listar varios items separados por coma</small>
-                        </div>
-
                         <div class="col-md-6">
-                            <label class="form-label text-secondary small">Monto total *</label>
+                            <label class="form-label small">¿Qué se compró? *</label>
+                            <input type="text" name="nombre" maxlength="80" value="{{ f.nombre or '' }}"
+                                   class="form-control bg-dark text-white border-secondary" placeholder="Ej: Carne y carbón" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Monto total *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-dark text-secondary border-secondary">$</span>
-                                <input type="number" step="0.01" name="monto"
-                                       class="form-control bg-dark text-white border-secondary" placeholder="0.00" required>
+                                <input type="text" inputmode="decimal" name="monto" value="{{ f.monto or '' }}" id="monto"
+                                       class="form-control bg-dark text-white border-secondary" placeholder="0,00" required>
                             </div>
                         </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label text-secondary small">¿Quién pagó? *</label>
-                            <select name="pagado_por" class="form-control bg-dark text-white border-secondary" required>
-                                <option value="">Seleccionar...</option>
+                        <div class="col-md-3">
+                            <label class="form-label small">¿Quién pagó? *</label>
+                            <select name="pagado_por" class="form-select bg-dark text-white border-secondary" required>
                                 {% for miembro in miembros %}
-                                <option value="{{ miembro }}">{{ miembro }}</option>
+                                <option value="{{ miembro }}" {% if (f.pagado_por or yo) == miembro %}selected{% endif %}>{{ miembro }}</option>
                                 {% endfor %}
                             </select>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label text-secondary small">¿Quiénes participan? *</label>
-                            <input type="text" name="participantes"
-                                   class="form-control bg-dark text-white border-secondary"
-                                   placeholder="Ej: Maxi, Homero, Marge (separados por coma)"
-                                   value="{{ miembros|join(', ') }}" required>
-                            <small class="text-secondary">SOLO los que participaron de este gasto. Separados por comas.</small>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label small mb-0">¿Entre quiénes se divide? *</label>
+                                <div class="small">
+                                    <a href="#" class="text-info text-decoration-none" data-marcar="todos">Todos</a> ·
+                                    <a href="#" class="text-info text-decoration-none" data-marcar="ninguno">Ninguno</a>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for miembro in miembros %}
+                                <input type="checkbox" class="chk-miembro" name="participantes" value="{{ miembro }}" id="p{{ loop.index }}"
+                                       {% if not f.participantes or miembro in f.participantes %}checked{% endif %}>
+                                <label for="p{{ loop.index }}">{{ miembro }}</label>
+                                {% endfor %}
+                            </div>
+                            <small class="text-secondary d-block mt-2" id="vista-previa"></small>
+                            <small class="d-block mt-1 hint-consumo"><i class="bi bi-lightbulb me-1"></i>¿Alguien no consumió algo? Cargalo como compra aparte y destildalo. Ej: si Homero no toma vino, el vino se divide solo entre los demás.</small>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label text-secondary small">Descripción (opcional)</label>
-                            <input type="text" name="descripcion"
-                                   class="form-control bg-dark text-white border-secondary"
-                                   placeholder="Algún detalle extra...">
+                            <input type="text" name="descripcion" maxlength="200" value="{{ f.descripcion or '' }}"
+                                   class="form-control bg-dark text-white border-secondary" placeholder="Nota opcional (ej: súper del sábado)">
                         </div>
-
                         <div class="col-12">
-                            <button type="submit" class="btn btn-futuristic w-100">
-                                <i class="bi bi-plus-circle me-2"></i>Agregar Compra
-                            </button>
+                            <button type="submit" class="btn btn-futuristic w-100"><i class="bi bi-plus-circle me-2"></i>Agregar compra</button>
                         </div>
                     </div>
                 </form>
@@ -116,74 +178,47 @@
             <!-- GASTOS Y BALANCES -->
             <div class="row g-4">
                 <div class="col-md-7">
-                    <div class="glass">
-                        <h5 class="text-white mb-3">
-                            <i class="bi bi-list me-2 text-primary"></i>Lista de Compras
-                        </h5>
-                        <div id="lista-gastos">
-                            <!-- Renderizar directamente en el servidor para evitar flash -->
-                            {% if gastos %}
-                            {% for gasto in gastos %}
-                            <div style="background: rgba(255,255,255,0.03); padding: 12px; margin: 8px 0; border-radius: 8px; border-left: 3px solid #007bff;">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <h6 class="text-white mb-1">🛒 {{ gasto.nombre }}</h6>
-                                        <p class="text-secondary small mb-0">
-                                            <span class="text-primary">$ {{ "%.2f"|format(gasto.monto) }}</span>
-                                            <span class="text-secondary mx-1">·</span>
-                                            <span class="text-info">{{ gasto.pagado_por }}</span>
-                                            <span class="text-secondary">pagó</span>
-                                        </p>
-                                        {% if gasto.descripcion %}
-                                        <small class="text-secondary">{{ gasto.descripcion }}</small>
+                    <div class="glass" id="gastos">
+                        <h5 class="text-white mb-3"><i class="bi bi-list me-2 text-primary"></i>Movimientos</h5>
+                        {% for gasto in gastos %}
+                        <div class="gasto-item {% if gasto.es_pago %}pago{% endif %}">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <h6 class="text-white mb-1">{% if gasto.es_pago %}💸{% else %}🛒{% endif %} {{ gasto.nombre }}</h6>
+                                    <p class="text-secondary small mb-0">
+                                        <span class="{% if gasto.es_pago %}text-success{% else %}text-primary{% endif %} monto">$ {{ (gasto.monto|float)|ars }}</span>
+                                        {% if not gasto.es_pago %}
+                                        <span class="mx-1">·</span><span class="text-info">{{ gasto.pagado_por }}</span> pagó
                                         {% endif %}
-                                        <div class="mt-1">
-                                            <small class="text-secondary">
-                                                <i class="bi bi-people me-1"></i>
-                                                {% set participantes_del_gasto = [] %}
-                                                {% for part in participantes_gastos %}
-                                                {% if part.gasto_id == gasto.id %}
-                                                {% set _ = participantes_del_gasto.append(part.miembro_alias) %}
-                                                {% endif %}
-                                                {% endfor %}
-                                                {{ participantes_del_gasto|join(', ') if participantes_del_gasto else 'Sin participantes registrados' }}
-                                            </small>
-                                        </div>
-                                    </div>
-                                    <small class="text-secondary">{{ gasto.fecha[:10] if gasto.fecha else '' }}</small>
+                                    </p>
+                                    {% if gasto.descripcion and not gasto.es_pago %}<small class="text-secondary d-block">{{ gasto.descripcion }}</small>{% endif %}
+                                    {% if not gasto.es_pago %}
+                                    <small class="text-secondary"><i class="bi bi-people me-1"></i>{{ gasto.participantes|join(', ') if gasto.participantes else 'Sin participantes' }}</small>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end text-nowrap">
+                                    <small class="text-secondary d-block">{{ gasto.fecha[:10] if gasto.fecha else '' }}</small>
+                                    <button class="btn-icono" title="Eliminar"
+                                            hx-post="/api/grupos/{{ grupo.id }}/gastos/{{ gasto.id }}/eliminar"
+                                            hx-confirm="¿Eliminar «{{ gasto.nombre }}»? Se recalculan los balances.">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
                                 </div>
                             </div>
-                            {% endfor %}
-                            {% else %}
-                            <p class="text-secondary text-center py-4">
-                                <i class="bi bi-inbox" style="font-size: 2rem;"></i>
-                                <br>No hay compras cargadas aún
-                            </p>
-                            {% endif %}
                         </div>
+                        {% else %}
+                        <p class="text-secondary text-center py-4">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i><br>No hay compras cargadas aún
+                        </p>
+                        {% endfor %}
                     </div>
                 </div>
 
                 <div class="col-md-5">
                     <div class="glass">
-                        <h5 class="text-white mb-3">
-                            <i class="bi bi-calculator me-2 text-success"></i>Balances
-                        </h5>
-
-                        <div id="balance-container" style="min-height: 100px;">
-                            <button class="btn btn-futuristic w-100 mb-3" 
-                                    hx-get="/api/deudas/{{ grupo.id }}"
-                                    hx-target="#balance-container" 
-                                    hx-swap="innerHTML" 
-                                    hx-trigger="click"
-                                    style="background: linear-gradient(135deg, #28a745, #20c997); border: none; padding: 12px; border-radius: 50px; color: white; font-weight: 600; transition: all 0.3s;">
-                                <i class="bi bi-arrow-repeat me-2"></i>Calcular Balances
-                            </button>
-
-                            <div class="text-secondary small text-center">
-                                <i class="bi bi-info-circle me-1"></i>
-                                Presioná para ver quién debe a quién
-                            </div>
+                        <h5 class="text-white mb-3"><i class="bi bi-calculator me-2 text-success"></i>¿Quién le debe a quién?</h5>
+                        <div id="balance-container" hx-get="/api/deudas/{{ grupo.id }}" hx-trigger="load" hx-swap="innerHTML">
+                            <div class="text-center text-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Calculando…</div>
                         </div>
                     </div>
                 </div>
@@ -192,4 +227,52 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('form-gasto');
+    const checks = form.querySelectorAll('.chk-miembro');
+    const monto = document.getElementById('monto');
+    const vista = document.getElementById('vista-previa');
+
+    function parsear(v) {
+        v = (v || '').replace(/[$\s]/g, '');
+        if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+        return parseFloat(v);
+    }
+    function actualizar() {
+        const n = [...checks].filter(c => c.checked).length;
+        const m = parsear(monto.value);
+        vista.textContent = (n && m > 0)
+            ? `≈ $ ${(m / n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por persona (${n})`
+            : (n ? `${n} participante${n > 1 ? 's' : ''}` : 'Elegí al menos un participante');
+    }
+    checks.forEach(c => c.addEventListener('change', actualizar));
+    monto.addEventListener('input', actualizar);
+    document.querySelectorAll('[data-marcar]').forEach(a => a.addEventListener('click', ev => {
+        ev.preventDefault();
+        checks.forEach(c => c.checked = a.dataset.marcar === 'todos');
+        actualizar();
+    }));
+    form.addEventListener('submit', ev => {
+        if (![...checks].some(c => c.checked)) { ev.preventDefault(); vista.textContent = 'Elegí al menos un participante'; vista.classList.add('text-danger'); }
+    });
+    actualizar();
+
+    document.body.addEventListener('htmx:responseError', (ev) => {
+        const aviso = document.getElementById('aviso');
+        aviso.textContent = ev.detail.xhr.responseText || 'No se pudo completar la acción.';
+        aviso.classList.remove('d-none');
+        clearTimeout(aviso._t); aviso._t = setTimeout(() => aviso.classList.add('d-none'), 5000);
+    });
+
+    document.getElementById('btn-copiar').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        try { await navigator.clipboard.writeText(document.getElementById('link-invitacion').value); btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copiado'; }
+        catch { document.getElementById('link-invitacion').select(); }
+    });
+})();
+</script>
 {% endblock %}

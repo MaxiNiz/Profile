@@ -1,26 +1,54 @@
-<div class="glass-card">
-    <h4 class="text-white mb-3"><i class="bi bi-calculator me-2"></i>Resultado</h4>
-    
-    {% if mensaje and not deudas %}
-        <div class="alert alert-success">
-            <i class="bi bi-check-circle me-2"></i>{{ mensaje }}
-        </div>
-    {% endif %}
-    
-    {% for deuda in deudas %}
-        <div class="glass-card mb-2" style="padding: 1rem; border-left: 3px solid #007bff;">
-            <p class="mb-0">
-                <span class="text-danger fw-bold">{{ deuda.deudor }}</span>
-                <i class="bi bi-arrow-right mx-2 text-secondary"></i>
-                <span class="text-success fw-bold">{{ deuda.acreedor }}</span>
-                <span class="float-end text-primary fw-bold">${{ "%.2f"|format(deuda.monto) }}</span>
-            </p>
-        </div>
-    {% endfor %}
-    
-    {% if not deudas and not mensaje %}
-        <p class="text-secondary text-center py-3">
-            <i class="bi bi-emoji-smile me-2"></i>No hay deudas pendientes
-        </p>
-    {% endif %}
+{% if not hay_gastos %}
+<div class="text-center py-4">
+    <div style="font-size: 2.5rem;">📭</div>
+    <p class="text-secondary mb-0">Cargá la primera compra para ver los balances</p>
 </div>
+{% else %}
+
+<h6 class="small fw-semibold text-muted-2 mb-2">Balance de cada uno</h6>
+{% for persona, saldo in balance %}
+<div class="d-flex justify-content-between align-items-center py-2 px-3 mb-1" style="border-radius:10px;
+     {% if saldo > 0 %}background:var(--verde-claro);border-left:3px solid var(--verde);
+     {% elif saldo < 0 %}background:var(--cota-claro);border-left:3px solid var(--cota);
+     {% else %}background:var(--plano);border-left:3px solid var(--muted);{% endif %}">
+    <span class="text-light">{{ persona }}</span>
+    {% if saldo > 0 %}<span class="text-success fw-bold monto">+$ {{ (saldo)|ars }} <small class="fw-normal">le deben</small></span>
+    {% elif saldo < 0 %}<span class="text-danger fw-bold monto">-$ {{ (-saldo)|ars }} <small class="fw-normal">debe</small></span>
+    {% else %}<span class="text-secondary monto">al día</span>{% endif %}
+</div>
+{% endfor %}
+
+<hr style="border-color: var(--cuadricula);">
+
+{% if deudas %}
+<h6 class="small fw-semibold text-muted-2 mb-2">Transferencias para saldar ({{ deudas|length }})</h6>
+{% for d in deudas %}
+<div class="p-3 mb-2" style="background:var(--plano);border-radius:8px;border:1px solid var(--cuadricula);">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <span class="text-danger fw-semibold">{{ d.deudor }}</span>
+            <i class="bi bi-arrow-right mx-1 text-secondary"></i>
+            <span class="text-success fw-semibold">{{ d.acreedor }}</span>
+        </div>
+        <span class="text-primary fw-bold monto">$ {{ (d.monto)|ars }}</span>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-2 gap-2">
+        <small class="text-secondary">
+            {% if alias_pago.get(d.acreedor) %}<i class="bi bi-credit-card me-1"></i>Alias: <span class="text-light">{{ alias_pago[d.acreedor] }}</span>{% endif %}
+        </small>
+        <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap"
+                hx-post="/api/grupos/{{ grupo_id }}/pagos"
+                hx-vals='{{ {"deudor": d.deudor, "acreedor": d.acreedor, "monto": "%.2f"|format(d.monto)}|tojson }}'
+                hx-confirm="¿Confirmás que {{ d.deudor }} le pagó $ {{ '%.2f'|format(d.monto) }} a {{ d.acreedor }}?">
+            <i class="bi bi-check2-circle me-1"></i>Marcar pagado
+        </button>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="text-center py-3">
+    <div style="font-size: 2.2rem;">🎉</div>
+    <h6 class="text-success mb-0">¡Están todos al día!</h6>
+</div>
+{% endif %}
+{% endif %}
