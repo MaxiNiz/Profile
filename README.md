@@ -140,6 +140,10 @@ de error clara en lugar de un error 500. `GET /health` indica qué base está en
 (IP real de cada visitante para el límite del Mini-SOC y links de invitación con `https://`).
 Para revisar la conexión: `python -m app.diagnostico`.
 
+**Mantenerlo despierto (plan gratis):** un monitor HTTP de UptimeRobot cada 5 minutos a `/health/db`.
+Evita que Render duerma el servicio (15 min sin tráfico) y que Supabase pause el proyecto (7 días sin actividad),
+y avisa por email si la base se cae. `/health` (sin `db`) queda para el health check de Render.
+
 ### Tests
 
 ```bash

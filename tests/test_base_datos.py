@@ -190,3 +190,20 @@ def test_404_amigable_y_cabeceras(client):
     assert r.status_code == 404 and "Esta página no existe" in r.text and "<nav" in r.text
     assert client.get("/no-existe").json() == {"detail": "Not Found"}
     assert "camera=()" in client.get("/").headers["permissions-policy"]
+
+
+
+def test_health_db_consulta_la_base(client):
+    assert client.get("/health/db").json() == {"status": "ok", "db": "local"}
+    assert client.head("/health/db").status_code == 200
+
+
+def test_health_db_avisa_si_la_base_falla(client, monkeypatch):
+    import app.main as main
+
+    class Caida:
+        def table(self, *_a):
+            raise httpx.ConnectError("getaddrinfo failed")
+    monkeypatch.setattr(main, "supabase", Caida())
+    r = client.get("/health/db")
+    assert r.status_code == 503 and "getaddrinfo" not in r.text

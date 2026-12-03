@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import gastos, peliculas
-from .database import BACKEND
+from .database import BACKEND, supabase
 from .soc.routes import router as soc_router
 from .templating import render
 
@@ -117,4 +117,18 @@ def tokenizacion(request: Request):
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
     """Para el monitoreo del hosting."""
+    return {"status": "ok", "db": BACKEND}
+
+
+@app.api_route("/health/db", methods=["GET", "HEAD"])
+def health_db():
+    """Para un monitor externo (UptimeRobot): hace una consulta mínima a la base.
+    Mantiene despierto Render (se duerme a los 15 min sin tráfico) y activo Supabase
+    (el plan gratis se pausa tras 7 días sin actividad). Si la base falla responde 503
+    sin detalles internos, así el monitor avisa."""
+    try:
+        supabase.table("grupos").select("id").limit(1).execute()
+    except Exception as exc:  # noqa: BLE001 - cualquier falla de la base es "caída" para el monitor
+        logger.error("Health check de base de datos falló (%s): %s", BACKEND, exc)
+        return JSONResponse({"status": "error", "db": BACKEND}, status_code=503)
     return {"status": "ok", "db": BACKEND}
