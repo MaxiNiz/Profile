@@ -42,7 +42,7 @@
             <div class="panel mb-4">
                 <h2 class="h5 mb-3">Invitá a los demás</h2>
                 <div class="d-flex gap-3 align-items-center flex-wrap">
-                    <img class="qr" onerror="this.style.display='none'" src="/peliculas/sesion/{{ sesion.codigo_invite }}/qr.svg" alt="Código QR para unirse a la sala {{ sesion.codigo_invite }}" width="180" height="180">
+                    <img class="qr" data-ocultar-si-falla src="/peliculas/sesion/{{ sesion.codigo_invite }}/qr.svg" alt="Código QR para unirse a la sala {{ sesion.codigo_invite }}" width="180" height="180">
                     <div>
                         <small class="text-muted-2 d-block">Código de la sala</small>
                         <div class="codigo-grande mb-2">{{ sesion.codigo_invite }}</div>
@@ -133,7 +133,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
 (function () {
     const codigo = {{ sesion.codigo_invite|tojson }};
     const yo = {{ yo|tojson }};

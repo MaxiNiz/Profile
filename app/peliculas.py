@@ -27,6 +27,7 @@ import httpx
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from . import limites
 from .database import supabase
 from .qr import qr_svg
 from .templating import render
@@ -169,7 +170,7 @@ def buscar_en_tmdb(generos: list[int], cantidad: int, plataformas: list[int] | N
     if not credenciales_tmdb()[0]:
         return []
     plataformas = plataformas or []
-    intentos = [(generos, random.randint(1, 3)), (generos, 1)]
+    intentos = [(generos, random.randint(1, 3)), (generos, 1)]  # nosec B311: orden de películas, no seguridad
     if generos:
         intentos.append(([], 1))
     juntadas: dict[str, dict] = {}
@@ -303,7 +304,7 @@ def _nombre_valido(nombre: str) -> str | None:
 
 
 def _link(request: Request, codigo: str) -> str:
-    return str(request.base_url).rstrip("/") + f"/peliculas?codigo={codigo}"
+    return limites.url_publica(request) + f"/peliculas?codigo={codigo}"
 
 
 def _publica(p: dict) -> dict:
@@ -320,6 +321,9 @@ def home_peliculas(request: Request, codigo: str = ""):
         sesion = _sesion_por_codigo(codigo)
         if sesion and _usuario_id(request, sesion):      # ya estaba unido desde este navegador
             return RedirectResponse(url=f"/peliculas/sesion/{codigo}", status_code=303)
+        if not sesion:
+            return render(request, "peliculas/index.html",
+                          {"error": "Esa sala no existe. Pedile el link de nuevo a quien la creó.", "codigo": codigo}, 404)
     return render(request, "peliculas/index.html", {"codigo": codigo})
 
 
@@ -427,31 +431,40 @@ def unirse_sesion_peliculas(request: Request, codigo: str = Form(...), nombre: s
         if _usuario_id(request, sesion, miembros):          # ya estaba unido desde este navegador
             return destino
 
-        # Si ya hay alguien con ese nombre (cambió de navegador o tocó dos veces), vuelve a ser esa persona
+        # Un nombre ya usado NO devuelve la identidad de esa persona: cualquiera que supiera el nombre
+        # (por ejemplo, el de quien creó la sala) podría votar por ella o manejar la sala.
         nombres = _nombres([m["usuario_id"] for m in miembros])
-        existente = next((uid for uid, n in nombres.items() if n.lower() == nombre.lower()), None)
-        if existente:
-            set_cookie_usuario(destino, codigo, existente)
-            return destino
+        if any(n.lower() == nombre.lower() for n in nombres.values()):
+            return _nombre_ocupado(request, codigo, nombre)
 
         usuario = supabase.table("usuarios_peliculas").insert({"nombre": nombre}).execute().data[0]
         supabase.table("sesion_usuarios").insert({"sesion_id": sesion["id"], "usuario_id": usuario["id"]}).execute()
-        usuario_id = _fusionar_duplicado(sesion["id"], usuario, nombre)
-    set_cookie_usuario(destino, codigo, usuario_id)
+        if not _es_unico(sesion["id"], usuario, nombre):
+            return _nombre_ocupado(request, codigo, nombre)
+    set_cookie_usuario(destino, codigo, usuario["id"])
     return destino
 
 
-def _fusionar_duplicado(sesion_id: str, usuario: dict, nombre: str) -> str:
-    """Red de seguridad si dos servidores atendieron el mismo doble clic: si quedaron dos personas
-    con el mismo nombre, se conserva la más antigua y se borra la recién creada."""
+def _nombre_ocupado(request: Request, codigo: str, nombre: str):
+    return render(request, "peliculas/index.html", {
+        "error": f"Ya hay alguien llamado «{nombre}» en esa sala. Si sos vos desde otro dispositivo, "
+                 "entrá con otro nombre (por ejemplo, con tu inicial) y pedile a quien creó la sala que "
+                 "quite el anterior.",
+        "codigo": codigo,
+    }, 409)
+
+
+def _es_unico(sesion_id: str, usuario: dict, nombre: str) -> bool:
+    """Red de seguridad si dos pedidos entraron a la vez con el mismo nombre: gana el más antiguo
+    y el nuevo se retira (sin recibir la identidad del otro)."""
     miembros = _miembros(sesion_id)
     filas = supabase.table("usuarios_peliculas").select("*").in_("id", [m["usuario_id"] for m in miembros]).execute().data or []
     iguales = sorted((f for f in filas if f["nombre"].lower() == nombre.lower()),
                      key=lambda f: (str(f.get("fecha_creacion", "")), str(f["id"])))
     if len(iguales) > 1 and iguales[0]["id"] != usuario["id"]:
         supabase.table("sesion_usuarios").delete().eq("sesion_id", sesion_id).eq("usuario_id", usuario["id"]).execute()
-        return iguales[0]["id"]
-    return usuario["id"]
+        return False
+    return True
 
 
 @router.post("/api/peliculas/{codigo}/quitar/{ref}")

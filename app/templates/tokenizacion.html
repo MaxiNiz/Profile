@@ -225,7 +225,7 @@
 
 {% block extra_js %}
 <script src="/static/js/sha256.js"></script>
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
 (function () {
     const usd = (n, dec = 0) => 'USD ' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     const pct = n => n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) + '%';

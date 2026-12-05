@@ -1,37 +1,145 @@
 """Punto de entrada: crea la app, registra los módulos y las cabeceras de seguridad."""
 import logging
+import os
+import re
+import secrets
+import time
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import gastos, peliculas
+from . import gastos, limites, peliculas
 from .database import BACKEND, supabase
 from .soc.routes import router as soc_router
 from .templating import render
-
-import os
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)   # no loguear cada consulta a Supabase/TMDB
 EN_PRODUCCION = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
-app = FastAPI(title="Maximiliano Niz · Portfolio", docs_url=None, redoc_url=None)
+# Sin /docs, /redoc ni /openapi.json: no hace falta publicar el mapa completo de la API.
+app = FastAPI(title="Maximiliano Niz · Portfolio", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(gastos.router)
 app.include_router(peliculas.router)
 app.include_router(soc_router)
 
 
+MAX_CUERPO = 3 * 1024 * 1024      # ningún formulario del sitio necesita más (el Mini-SOC acepta 2 MB)
+
+
+class LimiteDeCuerpo:
+    """Corta los pedidos de más de MAX_CUERPO antes de leerlos enteros (con o sin Content-Length).
+    Sin esto, el servidor recibía y guardaba en disco un archivo de 20 MB antes de rechazarlo."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        largo = dict(scope.get("headers") or []).get(b"content-length")
+        if largo is not None and (not largo.isdigit() or int(largo) > MAX_CUERPO):
+            return await _demasiado_grande(send)
+        recibido = 0
+
+        async def receive_con_tope():
+            nonlocal recibido
+            mensaje = await receive()
+            if mensaje["type"] == "http.request":
+                recibido += len(mensaje.get("body", b""))
+                if recibido > MAX_CUERPO:
+                    # HTTPException (y no otra): FastAPI la deja pasar tal cual en vez de convertirla en 400
+                    raise StarletteHTTPException(413, "El pedido es demasiado grande.")
+            return mensaje
+
+        await self.app(scope, receive_con_tope, send)
+
+
+async def _demasiado_grande(send):
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"text/plain; charset=utf-8")]})
+    await send({"type": "http.response.body", "body": "El pedido es demasiado grande.".encode()})
+
+
+app.add_middleware(LimiteDeCuerpo)
+
+
+# ---------- límites de abuso por ruta ----------
+_CREAR = {"/api/grupos", "/api/peliculas/crear-sesion"}
+_UNIRSE = {"/api/grupos/unirse", "/api/peliculas/unirse"}
+# Rutas donde un 404 significa "código o sala inexistente": se cuentan para frenar a quien adivina
+_RE_BUSQUEDA = re.compile(r"^/(?:gastos|peliculas|peliculas/sesion/[^/]+(?:/qr\.svg)?|api/peliculas/estado/[^/]+|"
+                          r"grupo/[^/]+(?:/qr\.svg)?|api/deudas/[^/]+)$")
+
+
+def _demasiados(request: Request):
+    mensaje = "Demasiados intentos seguidos. Esperá unos minutos y probá de nuevo."
+    if request.url.path.startswith("/api/") and request.headers.get("hx-request") != "true":
+        return JSONResponse({"error": mensaje}, status_code=429, headers={"Retry-After": "60"})
+    return render(request, "error.html", {"titulo": "Pará un poco", "mensaje": mensaje, "icono": "bi-hourglass-split"},
+                  429, headers={"Retry-After": "60"})
+
+
+@app.middleware("http")
+async def limites_de_uso(request: Request, call_next):
+    ruta, ip = request.url.path, limites.ip_cliente(request)
+    es_busqueda = request.method in ("GET", "HEAD") and _RE_BUSQUEDA.match(ruta)
+    if es_busqueda and limites.CODIGO_FALLIDO.bloqueado(ip):
+        return _demasiados(request)
+    if request.method == "POST":
+        if ruta in _CREAR:
+            limitador = limites.CREAR
+        elif ruta in _UNIRSE:
+            limitador = limites.UNIRSE
+        elif ruta.startswith("/soc/"):
+            limitador = None                      # el Mini-SOC tiene su propio límite (y mensaje)
+        else:
+            limitador = limites.ESCRITURA
+        if limitador and not limitador.permitir(ip):
+            return _demasiados(request)
+    response = await call_next(request)
+    if response.status_code == 404 and (es_busqueda or ruta in _UNIRSE):
+        limites.CODIGO_FALLIDO.registrar(ip)
+    return response
+
+
+# ---------- cabeceras de seguridad ----------
+def _csp(nonce: str) -> str:
+    """Solo se ejecuta JavaScript propio: archivos de /static y bloques con el nonce de esta respuesta.
+    Un script inyectado (XSS) no tiene el nonce y el navegador lo bloquea."""
+    return "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' 'nonce-{nonce}'",
+        "style-src 'self' 'unsafe-inline'",           # atributos style="" del diseño (no ejecutan código)
+        "img-src 'self' data: https://image.tmdb.org",  # pósters y logos de plataformas
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ] + (["upgrade-insecure-requests"] if EN_PRODUCCION else []))
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    """Cabeceras de seguridad básicas para todas las respuestas."""
+    """Cabeceras de seguridad para todas las respuestas."""
+    nonce = secrets.token_urlsafe(16)
+    request.state.csp_nonce = nonce
     response = await call_next(request)
+    response.headers["Content-Security-Policy"] = _csp(nonce)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if request.url.path.startswith("/api/") or request.url.path.startswith("/grupo/"):
+        response.headers.setdefault("Cache-Control", "no-store")   # datos de grupos: que no queden en cachés
     if EN_PRODUCCION:   # solo con HTTPS: obliga al navegador a usar siempre HTTPS
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
@@ -63,7 +171,7 @@ def _error_datos(request: Request, exc: Exception):
     }, 503)
 
 
-from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from fastapi.responses import JSONResponse
 
 
@@ -126,9 +234,16 @@ def health_db():
     Mantiene despierto Render (se duerme a los 15 min sin tráfico) y activo Supabase
     (el plan gratis se pausa tras 7 días sin actividad). Si la base falla responde 503
     sin detalles internos, así el monitor avisa."""
+    global _ultimo_ok_db
+    if time.monotonic() - _ultimo_ok_db < 20:   # que martillar este endpoint no martille la base
+        return {"status": "ok", "db": BACKEND}
     try:
         supabase.table("grupos").select("id").limit(1).execute()
     except Exception as exc:  # noqa: BLE001 - cualquier falla de la base es "caída" para el monitor
         logger.error("Health check de base de datos falló (%s): %s", BACKEND, exc)
         return JSONResponse({"status": "error", "db": BACKEND}, status_code=503)
+    _ultimo_ok_db = time.monotonic()
     return {"status": "ok", "db": BACKEND}
+
+
+_ultimo_ok_db = -1e9

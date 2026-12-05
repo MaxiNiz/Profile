@@ -7,7 +7,7 @@
     <title>{% block title %}Maximiliano Niz · Seguridad y desarrollo{% endblock %}</title>
     <meta name="description" content="{% block description %}Maximiliano Niz: analista de ciberseguridad y desarrollador Python en Resistencia, Chaco. Proyectos en vivo: Mini-SOC, divisor de gastos y match de películas.{% endblock %}">
     <meta name="theme-color" content="#0A1C33" id="meta-tema">
-    <script>
+    <script nonce="{{ request.state.csp_nonce }}">
         // Aplica el tema antes de pintar la página (evita el destello claro -> oscuro).
         (function () {
             var t = null;
@@ -23,10 +23,12 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230F1B2D' stroke-width='3'/%3E%3Ccircle cx='26' cy='6' r='4' fill='%23D2472B'/%3E%3C/svg%3E">
 
     <link rel="preload" href="/static/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Librerías servidas desde el propio sitio (no desde un CDN): nadie de afuera puede cambiarlas -->
+    <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/static/css/site.css?v=4">
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <meta name="htmx-config" content='{"allowEval": false}'>
+    <script src="/static/vendor/htmx/htmx.min.js"></script>
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -79,8 +81,8 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
+    <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script nonce="{{ request.state.csp_nonce }}">
         // Evita el doble envío (dos clics rápidos = dos grupos, dos personas, dos gastos)
         document.addEventListener('submit', function (e) {
             var form = e.target;
@@ -101,6 +103,14 @@
             document.documentElement.dataset.tema = nuevo;
             document.getElementById('meta-tema').content = nuevo === 'noche' ? '#0A1C33' : '#F2F5F7';
             try { localStorage.setItem('tema', nuevo); } catch (e) { }
+        });
+        // Imágenes opcionales (QR): si fallan, se ocultan. Sin manejadores en línea: la CSP los bloquea.
+        document.querySelectorAll('img[data-ocultar-si-falla]').forEach(function (img) {
+            function ocultar() { img.style.display = 'none'; }
+            if (img.complete && img.naturalWidth === 0) ocultar(); else img.addEventListener('error', ocultar);
+        });
+        document.querySelectorAll('[data-recargar]').forEach(function (a) {
+            a.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
         });
     </script>
     {% block extra_js %}{% endblock %}

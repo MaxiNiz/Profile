@@ -7,7 +7,7 @@
         <h1 class="h2 mb-2">{{ titulo }}</h1>
         <p class="text-muted-2 mb-4">{{ mensaje }}</p>
         <div class="d-flex gap-2 justify-content-center flex-wrap">
-            {% if reintentar %}<a href="#" onclick="location.reload();return false;" class="btn btn-brand"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</a>{% endif %}
+            {% if reintentar %}<a href="" data-recargar class="btn btn-brand"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</a>{% endif %}
             <a href="/" class="btn {% if reintentar %}btn-ghost{% else %}btn-brand{% endif %}">Ir al inicio</a>
         </div>
         {% if pista %}<p class="small text-muted-2 mt-4 mb-0"><i class="bi bi-info-circle me-1"></i>{{ pista }}</p>{% endif %}

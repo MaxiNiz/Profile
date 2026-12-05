@@ -49,8 +49,10 @@ def fake_db():
 def client(fake_db, monkeypatch):
     monkeypatch.chdir(RAIZ)
     import app.main as main
-    from app.soc import routes
-    routes._peticiones.clear()
+    from app import limites
+    for limitador in limites.TODOS:
+        limitador.reiniciar()
+    main._ultimo_ok_db = -1e9
     from fastapi.testclient import TestClient
     with TestClient(main.app, raise_server_exceptions=False) as c:
         c.db = fake_db

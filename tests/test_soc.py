@@ -200,11 +200,10 @@ def test_ejemplo_inexistente_no_lee_archivos(client):
 
 
 def test_rate_limit(client):
-    from app.soc import routes
-    routes._peticiones.clear()
-    codigos = [client.post("/soc/analizar", data={"ejemplo": "auth"}).status_code for _ in range(routes.RATE_LIMIT + 1)]
+    from app import limites
+    codigos = [client.post("/soc/analizar", data={"ejemplo": "auth"}).status_code for _ in range(limites.SOC.maximo + 1)]
     assert codigos[-1] == 429
-    routes._peticiones.clear()
+    limites.SOC.reiniciar()
 
 
 # ---------- formatos nuevos ----------
