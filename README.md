@@ -105,6 +105,29 @@ Revisé el código de los otros módulos y corregí:
 
 Cada corrección tiene su test de regresión en `tests/test_seguridad_app.py`.
 
+### Segunda auditoría (diciembre 2026, con la app ya en producción)
+
+Pruebas de ataque reales contra el servidor en modo producción, más `bandit`, `pip-audit` y búsqueda de
+secretos en todo el historial de git. Hallazgos corregidos:
+
+| Hallazgo | Riesgo | Corrección |
+|---|---|---|
+| Entrar a una sala de películas con el nombre de otra persona (incluido quien la creó) entregaba su identidad | Alto | Un nombre en uso se rechaza (409); nunca se reasigna una identidad |
+| ReDoS: una línea con `union/**/` repetido colgaba el servidor (más de 10 min de CPU) | Alto | Regex sin ambigüedad, tope de 4 KB por línea y análisis fuera del event loop |
+| El límite del Mini-SOC se salteaba inventando `X-Forwarded-For` | Medio | IP tomada de `True-Client-IP` (Cloudflare, delante de Render) y tope global |
+| Sin límites para crear grupos/salas ni para probar códigos de invitación | Medio | Límites por IP y globales; los códigos inexistentes cuentan como intento fallido |
+| Subidas de 20 MB se recibían enteras antes de rechazarse | Medio | Corte a 3 MB por `Content-Length` y también por bytes recibidos (chunked) |
+| Links de invitación armados con la cabecera `Host` del pedido | Bajo | Se usa `RENDER_EXTERNAL_URL` / `URL_PUBLICA` |
+| Sin CSP; htmx y Bootstrap desde CDNs sin SRI | Bajo | Librerías servidas desde `/static/vendor`, CSP con nonce por respuesta, sin manejadores en línea |
+| `/openapi.json` público | Info | Desactivado |
+
+Sin hallazgos: XSS almacenado/reflejado (probado en todos los campos y vistas), SSTI, secretos en el
+historial, dependencias con CVEs conocidas. Tests en `tests/test_auditoria.py`.
+
+**Modelo de acceso del divisor de gastos (decisión de diseño):** quien tiene el link del grupo puede verlo y
+editarlo, como un documento compartido por link. El identificador es un UUID imposible de adivinar y los
+códigos cortos están protegidos por los límites de intentos. No hay cuentas ni contraseñas a propósito.
+
 ## Correr localmente
 
 ```bash

@@ -6,8 +6,8 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r app/requirements.txt
-    # --proxy-headers: Render está delante de la app; sin esto todas las visitas parecen venir de la misma IP
-    # (el límite de análisis del Mini-SOC sería compartido) y los links de invitación saldrían con http://
+    # --proxy-headers: para que la app sepa que el pedido llegó por HTTPS. La IP del visitante para los
+    # límites de uso NO sale de X-Forwarded-For (se puede falsificar) sino de True-Client-IP (Cloudflare).
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /health
     envVars:

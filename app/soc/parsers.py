@@ -173,10 +173,15 @@ def detectar_formato(lineas: list[str]) -> str:
     return "desconocido"
 
 
+# Ninguna línea real de log pasa de unos pocos KB. Cortar acota el costo de las
+# expresiones regulares ante entradas maliciosas (ReDoS).
+MAX_LARGO_LINEA = 4096
+
+
 def parsear(texto: str, anio: Optional[int] = None) -> tuple[str, list[Evento], int]:
     """Devuelve (formato, eventos, total_de_líneas_no_vacías)."""
     anio = anio or datetime.now().year
-    lineas = texto.splitlines()
+    lineas = [l[:MAX_LARGO_LINEA] for l in texto.splitlines()]
     formato = detectar_formato(lineas)
     parser = {
         "access": lambda l, i: parse_access(l, i),

@@ -1,8 +1,6 @@
 """Rutas del Mini-SOC. Los logs se procesan en memoria y no se guardan en ningún lado."""
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
@@ -10,28 +8,14 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from . import enrich
 from .analyzer import analizar
+from .. import limites
 from ..templating import render
 
 router = APIRouter()
 
 MAX_BYTES = 2 * 1024 * 1024        # 2 MB por análisis
-RATE_LIMIT = 15                    # análisis por minuto por IP
 SAMPLES_DIR = Path(__file__).parent / "samples"
 EJEMPLOS = {"auth": "auth.log", "access": "access.log"}
-
-_peticiones: dict[str, deque] = defaultdict(deque)
-
-
-def _limite_superado(cliente: str) -> bool:
-    ahora = time.time()
-    cola = _peticiones[cliente]
-    while cola and ahora - cola[0] > 60:
-        cola.popleft()
-    if len(cola) >= RATE_LIMIT:
-        return True
-    cola.append(ahora)
-    return False
-
 
 def _error(request: Request, mensaje: str, status: int = 400):
     return render(request, "soc/_error.html", {"mensaje": mensaje}, status)
@@ -60,8 +44,7 @@ async def soc_analizar(
     texto: str = Form(""),
     ejemplo: str = Form(""),
 ):
-    cliente = request.client.host if request.client else "desconocido"
-    if _limite_superado(cliente):
+    if not limites.SOC.permitir(limites.ip_cliente(request)):
         return _error(request, "Demasiados análisis seguidos. Esperá un minuto y probá de nuevo.", 429)
 
     if ejemplo:

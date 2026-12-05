@@ -109,7 +109,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
 (function () {
     const datos = JSON.parse(document.getElementById('datos').textContent);
     const cola = datos.pendientes.slice();

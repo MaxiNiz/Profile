@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Optional
 
+from starlette.concurrency import run_in_threadpool
+
 from . import enrich
 from .parsers import NOMBRES_FORMATO, Evento, parsear
 from .rules import PESO, SEVERIDADES, Alerta, ejecutar_reglas
@@ -153,10 +155,15 @@ def _reporte_markdown(r: Resultado) -> str:
     return "\n".join(out)
 
 
-async def analizar(texto: str, enriquecer_ips: bool = True) -> Resultado:
+def _procesar(texto: str):
     formato, eventos, total = parsear(texto)
     alertas = ejecutar_reglas(formato, eventos)
-    ips = _scoring(eventos, alertas)
+    return formato, eventos, total, alertas, _scoring(eventos, alertas)
+
+
+async def analizar(texto: str, enriquecer_ips: bool = True) -> Resultado:
+    # Parseo y reglas son CPU puro: en un hilo aparte para no congelar al resto de los visitantes
+    formato, eventos, total, alertas, ips = await run_in_threadpool(_procesar, texto)
 
     fuentes = enrich.fuentes_configuradas() if enriquecer_ips else []
     if enriquecer_ips and ips:

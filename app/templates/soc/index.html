@@ -142,7 +142,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
 (function () {
     const form = document.getElementById('form-soc');
     const campoEjemplo = document.getElementById('campo-ejemplo');

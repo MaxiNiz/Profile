@@ -174,14 +174,26 @@ def test_un_no_impide_el_match(client, sin_tmdb):
     assert juli.post("/api/peliculas/votar", data={"pelicula_id": peli, "voto": "false"}).json()["match"] is None
 
 
-def test_volver_a_entrar_con_el_mismo_nombre_no_duplica(client, sin_tmdb):
+def test_un_nombre_en_uso_no_entrega_la_identidad(client, sin_tmdb):
+    """Seguridad: escribir el nombre de otra persona no debe dar su sesión (ni sus votos)."""
     codigo = _crear(client)
-    juli = _otro_navegador()
-    _unir(juli, codigo, "Juli")
-    juli_celular = _otro_navegador()
-    _unir(juli_celular, codigo, "juli")
+    _unir(_otro_navegador(), codigo, "Juli")
+    intruso = _otro_navegador()
+    r = intruso.post("/api/peliculas/unirse", data={"codigo": codigo, "nombre": "juli"}, follow_redirects=False)
+    assert r.status_code == 409 and "Ya hay alguien llamado" in r.text
+    assert not any(k.startswith("pm_user_") for k in intruso.cookies.keys())
     assert len(client.db.db["sesion_usuarios"]) == 2
-    assert "Juli" in juli_celular.get(f"/peliculas/sesion/{codigo}").text
+
+
+def test_nadie_se_hace_pasar_por_quien_creo_la_sala(client, sin_tmdb):
+    codigo = _crear(client)                       # creada por "Maxi"
+    intruso = _otro_navegador()
+    r = intruso.post("/api/peliculas/unirse", data={"codigo": codigo, "nombre": "MAXI"}, follow_redirects=False)
+    assert r.status_code == 409
+    sesion_id = client.db.db["sesiones_match"][0]["id"]
+    r = intruso.post("/api/peliculas/buscar", data={"sesion_id": sesion_id, "cantidad": "5", "plataformas": ["8"]})
+    assert r.status_code in (401, 403) or "Solo" in r.text
+    assert len(client.db.db["peliculas_sugeridas"]) == 0
 
 
 def test_link_con_codigo_redirige_si_ya_estaba_unido(client):
@@ -358,7 +370,7 @@ def test_doble_clic_en_unirme_no_duplica(client):
     assert sorted(nombres) == ["Jorge", "Maxi"]
 
 
-def test_fusion_de_duplicado_conserva_el_mas_antiguo(client):
+def test_carrera_con_mismo_nombre_retira_al_nuevo_sin_darle_la_identidad(client):
     codigo = _crear(client)
     _unir(_otro_navegador(), codigo, "Jorge")
     sesion_id = client.db.db["sesiones_match"][0]["id"]
@@ -366,7 +378,7 @@ def test_fusion_de_duplicado_conserva_el_mas_antiguo(client):
     dup = client.db.base.table("usuarios_peliculas").insert({"nombre": "jorge"}).execute().data[0]
     client.db.base.table("sesion_usuarios").insert({"sesion_id": sesion_id, "usuario_id": dup["id"]}).execute()
     original = next(u["id"] for u in client.db.db["usuarios_peliculas"] if u["nombre"] == "Jorge")
-    assert peliculas._fusionar_duplicado(sesion_id, dup, "jorge") == original
+    assert original and peliculas._es_unico(sesion_id, dup, "jorge") is False
     assert dup["id"] not in {m["usuario_id"] for m in client.db.db["sesion_usuarios"]}
 
 

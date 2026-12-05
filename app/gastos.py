@@ -13,6 +13,7 @@ from urllib.parse import quote, unquote
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from . import limites
 from .database import supabase
 from .qr import qr_svg
 from .templating import render
@@ -158,7 +159,7 @@ def _contexto_grupo(grupo: dict, request: Request, **extra) -> dict:
     alias_miembros = [m["alias"] for m in miembros]
     for m in miembros:
         m["con_movimientos"] = m["alias"] in con_movimientos
-    link = str(request.base_url).rstrip("/") + f"/gastos?codigo={grupo['codigo_invite']}"
+    link = limites.url_publica(request) + f"/gastos?codigo={grupo['codigo_invite']}"
     mensaje = (f"Sumate al grupo \"{grupo['nombre']}\" para dividir gastos. "
                f"Código: {grupo['codigo_invite']} → {link}")
     return {
@@ -188,6 +189,9 @@ def pagina_gastos(request: Request, codigo: str = ""):
             if miembro_actual(request, grupo["id"], miembros):     # ya entró antes desde este navegador
                 return RedirectResponse(url=f"/grupo/{grupo['id']}", status_code=303)
             ctx.update({"grupo_invitado": grupo, "miembros_invitado": miembros})
+        else:   # 404: además de avisar, cuenta para el límite contra quien prueba códigos al azar
+            return _error_inicio(request, "Ese código de invitación no existe. Verificá que esté bien escrito.", 404,
+                                 codigo=codigo)
     return render(request, "gastos.html", ctx)
 
 
@@ -204,7 +208,7 @@ def qr_grupo(request: Request, grupo_id: str):
     grupo = _grupo(grupo_id)
     if not grupo:
         return Response(status_code=404)
-    return qr_svg(str(request.base_url).rstrip("/") + f"/gastos?codigo={grupo['codigo_invite']}")
+    return qr_svg(limites.url_publica(request) + f"/gastos?codigo={grupo['codigo_invite']}")
 
 
 # ============ GRUPOS Y PERSONAS ============

@@ -178,7 +178,7 @@ def regla_sudo(eventos: list[Evento]) -> list[Alerta]:
 
 FIRMAS_WEB = [
     ("sqli", "Intento de SQL injection", "alta", "T1190", "Exploit Public-Facing Application",
-     re.compile(r"union(?:\s|/\*.*?\*/)+(?:all\s+)?select|'\s*or\s+'?\d+'?\s*=\s*'?\d|\b(?:or|and)\s+\d+\s*=\s*\d+|sleep\s*\(\s*\d|benchmark\s*\(|information_schema|waitfor\s+delay|'\s*--|\bselect\b.+\bfrom\b", re.I),
+     re.compile(r"union(?:\s|/\*(?:[^*]|\*(?!/))*\*/)+(?:all\s+)?select|'\s*or\s+'?\d+'?\s*=\s*'?\d|\b(?:or|and)\s+\d+\s*=\s*\d+|sleep\s*\(\s*\d|benchmark\s*\(|information_schema|waitfor\s+delay|'\s*--|\bselect\b.{1,200}?\bfrom\b", re.I),
      "Verificar que la consulta use parámetros preparados; revisar logs de la base de datos en ese horario."),
     ("xss", "Intento de Cross-Site Scripting (XSS)", "media", "T1059.007", "Command and Scripting Interpreter: JavaScript",
      re.compile(r"<\s*script|on(?:error|load|mouseover)\s*=|javascript:|<\s*svg[^>]*on\w+\s*=|alert\s*\(|document\.cookie", re.I),
