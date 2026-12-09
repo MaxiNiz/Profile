@@ -64,6 +64,20 @@
     </div>
 </header>
 
+{% if impacto %}
+<!-- ============ IMPACTO (números reales de uso, se actualizan solos) ============ -->
+<section class="impacto" aria-label="Uso real de las herramientas">
+    <div class="container">
+        <p class="impacto-titulo">Las herramientas de esta web ya se usan</p>
+        <ul class="impacto-lista">
+            {% for d in impacto %}
+            <li><i class="bi {{ d.icono }}" aria-hidden="true"></i><strong>{{ d.valor }}</strong><span>{{ d.texto }}</span></li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+
 <!-- ============ PROYECTOS ============ -->
 <section class="section" id="proyectos">
     <div class="container">
@@ -241,6 +255,7 @@
                 <li><a href="mailto:maxiniz92@gmail.com"><i class="bi bi-envelope"></i>maxiniz92@gmail.com</a></li>
                 <li><a href="https://wa.me/5493624955134" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>+54 362 495-5134</a></li>
                 <li><a href="https://linkedin.com/in/maximiliano-niz-cyber" target="_blank" rel="noopener"><i class="bi bi-linkedin"></i>linkedin.com/in/maximiliano-niz-cyber</a></li>
+                <li><a href="https://github.com/MaxiNiz" target="_blank" rel="noopener"><i class="bi bi-github"></i>github.com/MaxiNiz</a></li>
                 <li><span><i class="bi bi-geo-alt"></i>Resistencia, Chaco, Argentina</span></li>
             </ul>
         </div>

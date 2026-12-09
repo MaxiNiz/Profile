@@ -439,3 +439,48 @@ html[data-tema="noche"] .btn-tema .bi-moon-stars { display: none; }
 /* botones con borde de Bootstrap: usar la paleta (se leen en ambos temas) */
 .btn-outline-success { --bs-btn-color: var(--verde); --bs-btn-border-color: var(--verde); --bs-btn-hover-bg: var(--verde-claro); --bs-btn-hover-color: var(--verde); --bs-btn-hover-border-color: var(--verde); --bs-btn-active-bg: var(--verde-claro); --bs-btn-active-color: var(--verde); }
 .btn-outline-primary { --bs-btn-color: var(--petroleo); --bs-btn-border-color: var(--petroleo); --bs-btn-hover-bg: var(--petroleo-claro); --bs-btn-hover-color: var(--petroleo); --bs-btn-hover-border-color: var(--petroleo); }
+
+/* ---------- impacto (portada) ---------- */
+.impacto { border-bottom: 1px solid var(--cuadricula); padding: 1.4rem 0; }
+.impacto-titulo { font-size: .95rem; color: var(--muted); margin: 0 0 .6rem; }
+.impacto-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem 2.25rem; }
+.impacto-lista li { display: flex; align-items: baseline; gap: .45rem; }
+.impacto-lista i { color: var(--petroleo); align-self: center; }
+.impacto-lista strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.impacto-lista span { color: var(--tinta-2); }
+
+/* ---------- ¿te sirvió? ---------- */
+.opinion { border: 1px dashed var(--linea-fuerte); border-radius: var(--radio); padding: .8rem 1rem; }
+.opinion-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.opinion-pregunta { font-weight: 600; margin-right: .25rem; }
+.opinion [aria-pressed="true"] { border-color: var(--petroleo); color: var(--petroleo); background: var(--petroleo-claro); }
+.opinion-extra { margin-top: .75rem; }
+.opinion-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.opinion-gracias { margin: 0; padding: .8rem 1rem; border-radius: var(--radio); background: var(--verde-claro); color: var(--verde); }
+
+/* ---------- panel privado ---------- */
+.panel-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
+.panel-kpis > div { background: var(--hoja); border: 1px solid var(--cuadricula); border-radius: var(--radio); padding: .8rem 1rem; }
+.panel-kpi { display: block; font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.panel-kpi-txt { font-size: .85rem; color: var(--muted); }
+.panel-bloque { background: var(--hoja); border: 1px solid var(--cuadricula); border-radius: var(--radio); padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 1rem; }
+.panel-h { font-size: 1rem; font-weight: 700; margin: 0 0 .7rem; }
+.panel-tabla { width: 100%; font-size: .9rem; border-collapse: collapse; }
+.panel-tabla td, .panel-tabla th { padding: .3rem .25rem; border-bottom: 1px solid var(--cuadricula-fina); }
+.panel-nombre { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-barra-celda { width: 40%; }
+.panel-barra { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--petroleo); }
+.panel-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel-grafico { display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid var(--linea-fuerte); }
+.panel-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; outline: none; }
+.panel-col-barra { display: block; width: 100%; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--petroleo); }
+.panel-col:hover .panel-col-barra, .panel-col:focus .panel-col-barra { background: var(--petroleo-osc); }
+.panel-tip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  background: var(--bloque); color: var(--bloque-texto); font-size: .78rem; padding: .25rem .5rem; border-radius: var(--radio-chico); z-index: 2; }
+.panel-col:hover .panel-tip, .panel-col:focus .panel-tip { display: block; }
+.panel-eje { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: .3rem; }
+.panel-rango { display: flex; gap: .25rem; }
+.panel-rango a { padding: .25rem .6rem; border-radius: var(--radio-chico); color: var(--tinta-2); text-decoration: none; font-size: .9rem; }
+.panel-rango a[aria-current="page"] { background: var(--tinta); color: var(--hoja); }
+.panel-comentario { border-left: 3px solid var(--cuadricula); padding: .2rem 0 .2rem .8rem; margin: 0 0 .8rem; }

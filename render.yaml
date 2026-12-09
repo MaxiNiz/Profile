@@ -25,3 +25,5 @@ services:
         sync: false
       - key: VIRUSTOTAL_API_KEY
         sync: false
+      - key: PANEL_CLAVE         # clave del panel de visitas (/panel), 12+ caracteres
+        sync: false

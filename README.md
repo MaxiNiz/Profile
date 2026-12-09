@@ -92,6 +92,19 @@ Decisiones de seguridad: los logs se procesan **en memoria y no se guardan**; la
 (un log con `<script>` no se ejecuta en el dashboard); límite de 2 MB y de 15 análisis/min por IP;
 los ejemplos se sirven desde una lista blanca (sin path traversal).
 
+## Analítica con privacidad desde el diseño
+
+Medición propia, sin Google Analytics ni scripts de terceros:
+
+- **Sin cookies ni IPs.** Los visitantes únicos se cuentan por día con `sha256(sal diaria + IP + navegador)`;
+  la sal vive solo en memoria y cambia cada día, así que el hash no se puede revertir ni cruzar entre días.
+- **Respeta "no rastrear"** (`Sec-GPC` / `DNT`), descarta bots y monitores, y no guarda ids ni códigos de
+  grupos (son la llave de acceso a esos datos).
+- **Retención de 180 días**; panel privado en `/panel` con clave (comparación en tiempo constante, límite de
+  intentos, cookie `HttpOnly` + `SameSite=Strict`).
+- **Links etiquetados:** `?ref=linkedin`, `?ref=cv-empresa` muestran qué canal trae visitas.
+- **"¿Te sirvió?"** anónimo en cada herramienta y contador público de uso en la portada.
+
 ## Auditoría de seguridad propia
 
 Revisé el código de los otros módulos y corregí:
