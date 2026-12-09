@@ -27,6 +27,9 @@ DEFAULTS: dict[str, dict[str, Callable[[], Any]]] = {
     "sesiones_match": {"fecha_creacion": lambda: _ahora()},
     "peliculas_sugeridas": {"fecha_creacion": lambda: _ahora(), "ya_match": lambda: False},
     "matches_pelicula": {"fecha": lambda: _ahora()},
+    "visitas": {"fecha": lambda: _ahora()},
+    "eventos_uso": {"fecha": lambda: _ahora()},
+    "opiniones": {"fecha": lambda: _ahora()},
 }
 
 
@@ -37,6 +40,7 @@ def _ahora() -> str:
 @dataclass
 class Respuesta:
     data: list[dict]
+    count: int | None = None
 
 
 class _Consulta:
@@ -46,10 +50,13 @@ class _Consulta:
         self.filtros: list[Callable[[dict], bool]] = []
         self.orden: tuple[str, bool] | None = None
         self.limite: int | None = None
+        self.contar = False
+        self.desde = 0
 
     # ---- builder (mismos nombres que supabase-py) ----
-    def select(self, *_columnas, **_kw):
+    def select(self, *_columnas, count=None, **_kw):
         self.op = "select"
+        self.contar = count == "exact"
         return self
 
     def insert(self, datos):
@@ -73,8 +80,20 @@ class _Consulta:
         self.filtros.append(lambda r: r.get(columna) in conjunto)
         return self
 
+    def gte(self, columna: str, valor):
+        self.filtros.append(lambda r: r.get(columna) is not None and str(r.get(columna)) >= str(valor))
+        return self
+
+    def lt(self, columna: str, valor):
+        self.filtros.append(lambda r: r.get(columna) is not None and str(r.get(columna)) < str(valor))
+        return self
+
     def order(self, columna: str, desc: bool = False):
         self.orden = (columna, desc)
+        return self
+
+    def range(self, inicio: int, fin: int):
+        self.desde, self.limite = inicio, fin - inicio + 1
         return self
 
     def limit(self, n: int):
@@ -139,9 +158,12 @@ class BaseLocal:
                 return Respuesta([r for _, r in coincidencias])
 
             filas = [r for _, r in coincidencias]
+            total = len(filas) if q.contar else None
             if q.orden:
                 col, desc = q.orden
                 filas.sort(key=lambda r: (r.get(col) is None, str(r.get(col, ""))), reverse=desc)
+            if q.desde:
+                filas = filas[q.desde:]
             if q.limite is not None:
                 filas = filas[:q.limite]
-            return Respuesta(filas)
+            return Respuesta(filas, total)

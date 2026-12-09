@@ -8,7 +8,9 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from . import enrich
 from .analyzer import analizar
-from .. import limites
+from starlette.concurrency import run_in_threadpool
+
+from .. import analitica, limites
 from ..templating import render
 
 router = APIRouter()
@@ -71,6 +73,7 @@ async def soc_analizar(
                                "direcciones IP. Se soportan auth.log de Linux, access logs de Apache/Nginx, "
                                "logs de Uvicorn/Gunicorn y cualquier log con IPs.")
 
+    await run_in_threadpool(analitica.registrar_evento, "soc_ejemplo" if ejemplo else "soc")
     return render(request, "soc/_resultado.html", {"r": resultado,
         "es_ejemplo": bool(ejemplo),
         "max_barra": max((t[1] for t in resultado.timeline), default=1) or 1,

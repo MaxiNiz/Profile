@@ -90,21 +90,18 @@ create table if not exists matches_pelicula (
     fecha       timestamptz not null default now()
 );
 
--- ============ SEGURIDAD (opcional, recomendado) ============
--- La app accede a Supabase SOLO desde el servidor (FastAPI), nunca desde el navegador.
--- Para bloquear el acceso directo a las tablas con la anon key (que es pública por diseño):
---   1. En el .env del servidor, poné en SUPABASE_KEY la clave "service_role" (Settings > API).
---      Esa clave nunca se envía al navegador en esta app.
---   2. Recién después, descomentá y ejecutá estas líneas.
--- ¡Ojo! Si activás RLS y seguís usando la anon key, la app deja de poder leer y escribir.
---
--- alter table grupos               enable row level security;
--- alter table miembros             enable row level security;
--- alter table gastos               enable row level security;
--- alter table participantes_gasto  enable row level security;
--- alter table usuarios_peliculas   enable row level security;
--- alter table sesiones_match       enable row level security;
--- alter table sesion_usuarios      enable row level security;
--- alter table peliculas_sugeridas  enable row level security;
--- alter table votos_pelicula       enable row level security;
--- alter table matches_pelicula     enable row level security;
+-- ============ SEGURIDAD (obligatorio) ============
+-- La app accede a Supabase SOLO desde el servidor (FastAPI), nunca desde el navegador, con la
+-- clave secreta (sb_secret_ / service_role), que no pasa por RLS. Con RLS activo y sin políticas,
+-- la clave pública (anon / sb_publishable_) no puede leer ni escribir nada.
+-- Después de este archivo, correr las migraciones de docs/ en orden (002, 003...).
+alter table grupos               enable row level security;
+alter table miembros             enable row level security;
+alter table gastos               enable row level security;
+alter table participantes_gasto  enable row level security;
+alter table usuarios_peliculas   enable row level security;
+alter table sesiones_match       enable row level security;
+alter table sesion_usuarios      enable row level security;
+alter table peliculas_sugeridas  enable row level security;
+alter table votos_pelicula       enable row level security;
+alter table matches_pelicula     enable row level security;

@@ -1,0 +1,19 @@
+{# Widget "¿Te sirvió?". Uso: {% with herramienta="soc" %}{% include "_opinion.html" %}{% endwith %} #}
+<form class="opinion" hx-post="/api/opinion" hx-swap="outerHTML" aria-label="Opinión sobre esta herramienta">
+    <input type="hidden" name="herramienta" value="{{ herramienta }}">
+    <input type="hidden" name="util" value="">
+    <div class="opinion-fila">
+        <span class="opinion-pregunta">¿Te sirvió esta herramienta?</span>
+        <button type="button" class="btn btn-sm btn-ghost" data-opinion="si" aria-pressed="false"><i class="bi bi-hand-thumbs-up me-1"></i>Sí</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-opinion="no" aria-pressed="false"><i class="bi bi-hand-thumbs-down me-1"></i>No</button>
+    </div>
+    <div class="opinion-extra" hidden>
+        <label class="form-label small" for="op-{{ herramienta }}">¿Qué cambiarías o qué te gustó? <span class="text-muted-2">(opcional)</span></label>
+        <textarea class="form-control form-control-sm" id="op-{{ herramienta }}" name="comentario" rows="2" maxlength="300"></textarea>
+        <input type="text" name="sitio_web" class="opinion-trampa" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="d-flex align-items-center gap-2 mt-2">
+            <button type="submit" class="btn btn-sm btn-brand">Enviar opinión</button>
+            <small class="text-muted-2">Anónima: no guarda tu nombre ni tu IP.</small>
+        </div>
+    </div>
+</form>

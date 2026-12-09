@@ -109,6 +109,15 @@
             function ocultar() { img.style.display = 'none'; }
             if (img.complete && img.naturalWidth === 0) ocultar(); else img.addEventListener('error', ocultar);
         });
+        // "¿Te sirvió?": el sí/no elige y abre el comentario opcional (funciona también en contenido cargado por htmx)
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-opinion]');
+            if (!b) return;
+            var f = b.closest('form.opinion');
+            f.querySelector('input[name=util]').value = b.dataset.opinion;
+            f.querySelectorAll('[data-opinion]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+            f.querySelector('.opinion-extra').hidden = false;
+        });
         document.querySelectorAll('[data-recargar]').forEach(function (a) {
             a.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
         });

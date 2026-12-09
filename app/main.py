@@ -9,9 +9,10 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import gastos, limites, peliculas
+from . import analitica, gastos, limites, peliculas
 from .database import BACKEND, supabase
 from .soc.routes import router as soc_router
 from .templating import render
@@ -26,6 +27,7 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(gastos.router)
 app.include_router(peliculas.router)
 app.include_router(soc_router)
+app.include_router(analitica.router)
 
 
 MAX_CUERPO = 3 * 1024 * 1024      # ningún formulario del sitio necesita más (el Mini-SOC acepta 2 MB)
@@ -104,6 +106,15 @@ async def limites_de_uso(request: Request, call_next):
     response = await call_next(request)
     if response.status_code == 404 and (es_busqueda or ruta in _UNIRSE):
         limites.CODIGO_FALLIDO.registrar(ip)
+    return response
+
+
+# ---------- analítica propia (ver app/analitica.py) ----------
+@app.middleware("http")
+async def medir_visitas(request: Request, call_next):
+    response = await call_next(request)
+    if analitica.debe_registrarse(request, response.status_code, response.headers.get("content-type", "")):
+        await analitica.registrar_visita(request)
     return response
 
 
@@ -214,7 +225,8 @@ async def vitrina_soc():
 
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def home(request: Request):
-    return render(request, "index.html", {"soc": await vitrina_soc()})
+    impacto = await run_in_threadpool(analitica.impacto)
+    return render(request, "index.html", {"soc": await vitrina_soc(), "impacto": impacto})
 
 
 @app.get("/tokenizacion", response_class=HTMLResponse)
