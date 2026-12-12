@@ -296,6 +296,47 @@ def test_lista_de_plataformas_ordenada_y_cacheada(tmdb_falso):
     assert llamadas[0][1]["watch_region"] == "AR"
 
 
+# Lista parecida a la real de Argentina: variantes, canales, tiendas y HBO Max muy abajo en la prioridad
+PROVEEDORES_AR = [
+    (8, "Netflix", 1), (119, "Amazon Prime Video", 2), (337, "Disney Plus", 3), (2, "Apple TV", 4),
+    (3, "Google Play Movies", 5), (10, "Amazon Video", 6), (1796, "Netflix Standard with Ads", 7),
+    (283, "Crunchyroll", 8), (11, "MUBI", 9), (167, "Claro video", 10), (300, "Pluto TV", 11),
+    (531, "Paramount Plus", 12), (350, "Apple TV Plus", 13), (582, "Paramount+ Amazon Channel", 14),
+    (1853, "Paramount Plus Apple TV Channel ", 15), (2100, "Amazon Prime Video with Ads", 16),
+    (190, "Curiosity Stream", 17), (457, "VIX ", 18), (1899, "Max", 22), (384, "HBO Max", 23),
+    (1825, "HBO Max Amazon Channel", 24), (2250, "Mercado Play", 25), (588, "MGM Amazon Channel", 26),
+]
+
+
+def test_agrupa_variantes_y_hbo_max_siempre_aparece():
+    filas = [{"provider_id": i, "provider_name": n, "logo_path": "/x.jpg", "display_priorities": {"AR": pr}}
+             for i, n, pr in PROVEEDORES_AR]
+    lista = peliculas.agrupar_plataformas(filas)
+    por_nombre = {p["nombre"]: p for p in lista}
+    destacadas = [p["nombre"] for p in lista if p["destacada"]]
+    assert destacadas[:5] == ["Netflix", "Amazon Prime Video", "Disney Plus", "HBO Max", "Apple TV Plus"]
+    assert sorted(por_nombre["HBO Max"]["ids"]) == [384, 1825, 1899]
+    assert sorted(por_nombre["Netflix"]["ids"]) == [8, 1796]
+    assert sorted(por_nombre["Amazon Prime Video"]["ids"]) == [119, 2100]
+    assert sorted(por_nombre["Paramount Plus"]["ids"]) == [531, 582, 1853]
+    assert "Mercado Play" in destacadas
+    nombres = set(por_nombre)
+    assert not nombres & {"Google Play Movies", "Amazon Video", "Apple TV", "MGM Amazon Channel", "Max"}
+    assert len(nombres) == len(lista)       # sin duplicados
+
+
+def test_elegir_hbo_max_busca_con_todos_sus_ids(client, monkeypatch, sin_tmdb):
+    monkeypatch.setattr(peliculas, "plataformas_disponibles", lambda: [
+        {"id": 8, "ids": [8, 1796], "nombre": "Netflix", "logo": "", "destacada": True},
+        {"id": 1899, "ids": [1899, 384, 1825], "nombre": "HBO Max", "logo": "", "destacada": True}])
+    pedidas = []
+    monkeypatch.setattr(peliculas, "buscar_en_tmdb", lambda g, c, pl=None: pedidas.append(pl) or [])
+    codigo, _ = _sala_lista(client)
+    sesion_id = client.db.db["sesiones_match"][0]["id"]
+    client.post("/api/peliculas/buscar", data={"sesion_id": sesion_id, "cantidad": "5", "plataformas": ["1899", "999"]})
+    assert pedidas[0] == [384, 1825, 1899]
+
+
 def test_sin_tmdb_no_hay_plataformas(sin_tmdb):
     assert peliculas.plataformas_disponibles() == []
 
