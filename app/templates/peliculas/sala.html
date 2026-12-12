@@ -91,14 +91,22 @@
                             <span class="form-label small mb-0">¿Qué plataformas tienen?</span>
                             <small class="text-muted-2">Opcional. Si no marcás ninguna, se buscan en todas.</small>
                         </div>
-                        <div class="plataformas mt-2">
-                            {% for p in plataformas %}
+                        {% macro casilla(p) %}
                             <input type="checkbox" class="plataforma" name="plataformas" value="{{ p.id }}" id="pl{{ p.id }}">
                             <label for="pl{{ p.id }}" title="{{ p.nombre }}">
                                 {% if p.logo %}<img src="{{ p.logo }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ p.nombre }}</span>
                             </label>
-                            {% endfor %}
+                        {% endmacro %}
+                        <div class="plataformas mt-2">
+                            {% for p in plataformas if p.destacada is not defined or p.destacada %}{{ casilla(p) }}{% endfor %}
                         </div>
+                        {% set otras = plataformas | rejectattr("destacada", "undefined") | rejectattr("destacada") | list %}
+                        {% if otras %}
+                        <details class="mt-2">
+                            <summary class="small">Ver más plataformas ({{ otras|length }})</summary>
+                            <div class="plataformas mt-2">{% for p in otras %}{{ casilla(p) }}{% endfor %}</div>
+                        </details>
+                        {% endif %}
                         <small class="text-muted-2 d-block mt-2">Disponibilidad en {{ region }} según JustWatch. Se muestran películas que estén en al menos una de las marcadas.</small>
                     </div>
                     {% endif %}

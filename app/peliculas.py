@@ -15,6 +15,7 @@ en un pool de hilos y varias personas pueden votar a la vez.
 from __future__ import annotations
 
 import logging
+import re
 import os
 import random
 import secrets
@@ -40,7 +41,27 @@ TMDB_IMG = "https://image.tmdb.org/t/p/w500"
 TMDB_LOGO = "https://image.tmdb.org/t/p/w92"
 MIN_PERSONAS = 2
 REGION = os.getenv("TMDB_REGION", "AR")       # país para saber qué hay en cada plataforma
-MAX_PLATAFORMAS = 14
+MAX_PLATAFORMAS = 12          # las que se ven de entrada; el resto queda en "Ver más plataformas"
+
+# Tiendas de alquiler/compra (no son suscripciones): no sirven para "¿qué tenemos para ver?"
+TIENDAS = {2, 3, 10, 68, 192}   # Apple TV (tienda), Google Play, Amazon Video, Microsoft Store, YouTube
+# Marcas que la gente busca primero: van arriba aunque TMDB las ordene más abajo
+PRINCIPALES = ["netflix", "prime video", "disney+", "hbo max", "apple tv", "paramount+", "mercado play",
+               "flow", "star+", "crunchyroll", "mubi", "universal+"]
+_ALIAS = {"max": "hbo max", "hbo": "hbo max", "disney plus": "disney+", "amazon prime video": "prime video",
+          "paramount plus": "paramount+", "apple tv plus": "apple tv", "apple tv+": "apple tv",
+          "star plus": "star+", "universal plus": "universal+"}
+_RE_VARIANTE = re.compile(r"\s+(?:standard|basic)?\s*with ads$|\s+kids$|\s+premium$", re.I)
+_RE_CANAL = re.compile(r"\s+(?:amazon|apple tv|roku premium)?\s*channels?$", re.I)
+
+
+def _marca(nombre: str) -> tuple[str, bool]:
+    """('hbo max', es_canal). Junta 'Max', 'HBO Max', 'Netflix Standard with Ads', etc. en una sola marca."""
+    n = " ".join(nombre.lower().split())
+    es_canal = bool(_RE_CANAL.search(n))
+    n = _RE_CANAL.sub("", n)
+    n = _RE_VARIANTE.sub("", n).strip()
+    return _ALIAS.get(n, n), es_canal
 
 GENEROS = {
     28: "Acción", 12: "Aventura", 16: "Animación", 35: "Comedia", 80: "Crimen", 99: "Documental",
@@ -132,11 +153,48 @@ def plataformas_disponibles() -> list[dict]:
         logger.warning("No se pudo obtener la lista de plataformas: %s", type(exc).__name__)
         _cache_plataformas.update(hasta=time.time() + 300, datos=[])     # reintenta en 5 min
         return []
-    filas.sort(key=lambda p: (p.get("display_priorities", {}).get(REGION, p.get("display_priority", 999))))
-    datos = [{"id": p["provider_id"], "nombre": p["provider_name"],
-              "logo": f"{TMDB_LOGO}{p['logo_path']}" if p.get("logo_path") else ""}
-             for p in filas[:MAX_PLATAFORMAS]]
+    datos = agrupar_plataformas(filas)
     _cache_plataformas.update(hasta=time.time() + 24 * 3600, datos=datos)
+    return datos
+
+
+def agrupar_plataformas(filas: list[dict]) -> list[dict]:
+    """Una entrada por marca, con todos los ids de TMDB de esa marca (variantes con anuncios,
+    nombres viejos y nuevos, canales dentro de Amazon o Apple). Las principales primero."""
+    def prioridad(p):
+        return p.get("display_priorities", {}).get(REGION, p.get("display_priority", 999))
+
+    grupos: dict[str, dict] = {}
+    canales = []
+    for p in sorted(filas, key=prioridad):
+        if p.get("provider_id") in TIENDAS:
+            continue
+        marca, es_canal = _marca(p.get("provider_name", ""))
+        if es_canal:                  # "HBO Max Amazon Channel": suma a HBO Max, nunca crea una entrada propia
+            canales.append((marca, p["provider_id"]))
+            continue
+        if marca not in grupos:
+            nombre = p["provider_name"]
+            if marca == "hbo max" and nombre.lower() == "max":
+                nombre = "HBO Max"    # mismo servicio; en 2025 volvió a llamarse así
+            grupos[marca] = {"id": p["provider_id"], "ids": [p["provider_id"]], "nombre": nombre,
+                             "logo": f"{TMDB_LOGO}{p['logo_path']}" if p.get("logo_path") else "",
+                             "orden": prioridad(p)}
+        else:
+            grupos[marca]["ids"].append(p["provider_id"])
+    for marca, pid in canales:
+        if marca in grupos:
+            grupos[marca]["ids"].append(pid)
+
+    def orden(item):
+        marca, g = item
+        return (0, PRINCIPALES.index(marca)) if marca in PRINCIPALES else (1, g["orden"])
+
+    datos = []
+    for i, (_, g) in enumerate(sorted(grupos.items(), key=orden)):
+        g.pop("orden")
+        g["destacada"] = i < MAX_PLATAFORMAS
+        datos.append(g)
     return datos
 
 
@@ -531,8 +589,8 @@ def empezar_votacion(request: Request, sesion_id: str = Form(...), cantidad: int
     preferencias = [[int(g) for g in (m.get("generos") or []) if str(g).isdigit()] for m in miembros]
     generos, _explicacion = elegir_generos(preferencias)
     cantidad = max(5, min(cantidad, 20))
-    validas = {p["id"] for p in plataformas_disponibles()}
-    elegidas = [int(p) for p in plataformas if p.isdigit() and int(p) in validas]
+    grupos = {p["id"]: p["ids"] for p in plataformas_disponibles()}
+    elegidas = sorted({i for p in plataformas if p.isdigit() and int(p) in grupos for i in grupos[int(p)]})
     peliculas = buscar_en_tmdb(generos, cantidad, elegidas)
     if not peliculas:
         if elegidas and tmdb_configurado():
