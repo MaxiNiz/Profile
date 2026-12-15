@@ -157,7 +157,7 @@ def test_html_css_y_js_salen_comprimidos(client):
         r = client.get(ruta, headers={"accept-encoding": "gzip"})
         assert r.headers.get("content-encoding") == "gzip", ruta
     css = client.get("/static/vendor/bootstrap/bootstrap.min.css", headers={"accept-encoding": "gzip"})
-    assert int(css.headers.get("content-length", 0) or 0) < 60_000      # ~30 KB en vez de 227 KB
+    assert css.num_bytes_downloaded < 60_000 < len(css.content)          # ~30 KB viajan en vez de 227 KB
 
 
 def test_archivos_fijos_se_guardan_en_el_navegador(client):
