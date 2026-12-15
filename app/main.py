@@ -8,6 +8,7 @@ import time
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -68,6 +69,9 @@ async def _demasiado_grande(send):
 
 
 app.add_middleware(LimiteDeCuerpo)
+# Comprime HTML, CSS y JS (Bootstrap pasa de 227 KB a 30 KB): menos tráfico de salida en Render
+# y páginas más rápidas en el celular. Las fuentes woff2 ya vienen comprimidas y no se tocan.
+app.add_middleware(GZipMiddleware, minimum_size=800)
 
 
 # ---------- límites de abuso por ruta ----------
@@ -151,6 +155,12 @@ async def security_headers(request: Request, call_next):
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     if request.url.path.startswith("/api/") or request.url.path.startswith("/grupo/"):
         response.headers.setdefault("Cache-Control", "no-store")   # datos de grupos: que no queden en cachés
+    ruta = request.url.path
+    if ruta.startswith(("/static/vendor/", "/static/fonts/")):
+        # Librerías y fuentes: casi nunca cambian. El navegador las guarda 7 días y no las vuelve a pedir.
+        response.headers["Cache-Control"] = "public, max-age=604800"
+    elif ruta.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=3600"     # CSS/JS propios: 1 hora
     if EN_PRODUCCION:   # solo con HTTPS: obliga al navegador a usar siempre HTTPS
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response

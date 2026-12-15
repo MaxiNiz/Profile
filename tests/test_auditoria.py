@@ -148,3 +148,24 @@ def test_sqli_con_comentarios_se_sigue_detectando():
     from app.soc.rules import ejecutar_reglas
     f, ev, _ = parsear('1.2.3.4 - - [01/Dec/2026:10:00:00 -0300] "GET /?id=1 UNION/**/SELECT pass/*x*/FROM users HTTP/1.1" 200 1 "-" "x"')
     assert any("SQL" in a.titulo for a in ejecutar_reglas(f, ev))
+
+
+# ---------- tráfico: compresión y caché ----------
+
+def test_html_css_y_js_salen_comprimidos(client):
+    for ruta in ["/", "/static/vendor/bootstrap/bootstrap.min.css", "/static/vendor/htmx/htmx.min.js"]:
+        r = client.get(ruta, headers={"accept-encoding": "gzip"})
+        assert r.headers.get("content-encoding") == "gzip", ruta
+    css = client.get("/static/vendor/bootstrap/bootstrap.min.css", headers={"accept-encoding": "gzip"})
+    assert int(css.headers.get("content-length", 0) or 0) < 60_000      # ~30 KB en vez de 227 KB
+
+
+def test_archivos_fijos_se_guardan_en_el_navegador(client):
+    assert "max-age=604800" in client.get("/static/vendor/htmx/htmx.min.js").headers["cache-control"]
+    assert "max-age=3600" in client.get("/static/css/site.css").headers["cache-control"]
+    assert "max-age" not in client.get("/").headers.get("cache-control", "")
+
+
+def test_compresion_no_rompe_csp_ni_limites(client):
+    r = client.get("/", headers={"accept-encoding": "gzip"})
+    assert "nonce-" in r.headers["content-security-policy"] and "Maximiliano" in r.text
