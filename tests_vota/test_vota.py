@@ -387,3 +387,28 @@ def test_last_week_champion(client, monkeypatch):
     assert "Campeón de la semana pasada: CampeonX" in liga
     r = client.get("/liga/campeon.png")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+
+
+def test_push_liga(client, monkeypatch):
+    from datetime import datetime, timezone
+    import pushkit
+    from vota import db, main
+    pub, priv = pushkit.generate_keys()
+    monkeypatch.setenv("VAPID_PUBLIC_KEY", pub)
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", priv)
+    sent = []
+    monkeypatch.setattr(pushkit, "send", lambda subs, payload, on_gone=None, wait=False: sent.append((len(subs), payload)))
+    assert "push.js" in client.get("/").text
+    with db.conn() as c:
+        c.execute("DELETE FROM vota_push_log")
+    sub = {"endpoint": "https://push.example.com/v1", "keys": {"p256dh": "B" * 87, "auth": "a" * 22}}
+    assert client.post("/push/suscribir", json=sub).status_code == 204
+    monday = datetime(2027, 3, 8, 14, 0, tzinfo=timezone.utc)      # lunes 11:00 en Argentina
+    main.liga_push_job(monday)
+    main.liga_push_job(monday)                                       # no se repite
+    tuesday = datetime(2027, 3, 9, 14, 0, tzinfo=timezone.utc)
+    main.liga_push_job(tuesday)                                      # martes: nada
+    assert len(sent) == 1 and sent[0][1]["title"] == "Arrancó la Liga de la semana" and sent[0][0] >= 1
+    assert sent[0][1]["url"].endswith("/liga")
+    client.post("/push/baja", json={"endpoint": sub["endpoint"]})
+    assert all(s["endpoint"] != sub["endpoint"] for s in db.all_push())

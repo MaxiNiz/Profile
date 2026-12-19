@@ -281,3 +281,21 @@ confirma que estén las tablas, el bucket de fotos y los reclamos cargados, y di
 
 Che Vecino carga solo los reclamos de los diarios la primera vez que arranca contra una base sin ellos
 (necesita salida a internet para ubicar las direcciones). También se pueden cargar desde /vecino/admin.
+
+## Diciembre 2026: avisos push y Google
+
+**Avisos al celular (Web Push).** No usan Meta ni Firebase: el navegador entrega una suscripción y el servidor
+le manda el aviso firmado con claves VAPID propias (`pushkit.py`).
+
+1. `python generar_claves_push.py` una sola vez; copiá las tres líneas al `.env` y a Render.
+2. Corré otra vez `docs/vota_schema.sql` y `docs/vecino_schema.sql` (crean las tablas `*_push_subs` y `*_push_log`).
+3. Con eso aparecen los botones "Activar avisos" (Novedades, Perfil, página del reclamo después de sumarte) y
+   "Avisame" (portada y Liga de Votá Informado).
+
+Qué se avisa: comentario en tu reclamo; reclamo nuevo en tu zona (máximo uno cada 3 h); "¡lo arreglaron!" a
+quien reclamó y a los que se sumaron; cumpleaños del reclamo (30, 60, 100… días); en Votá, inicio de la liga el
+lunes y cierre el domingo a la tarde. En iPhone funcionan solo con la app instalada (iOS 16.4 o posterior).
+
+**Google.** `/robots.txt` y `/sitemap.xml` (con cada reclamo visible de Che Vecino) salen de `seo.py`. Las tres
+apps llevan URL canónica, `og:url` y datos estructurados (Person en el perfil, WebApplication en las apps).
+`GOOGLE_VERIFICACION` agrega la meta etiqueta de Search Console.

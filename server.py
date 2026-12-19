@@ -27,6 +27,7 @@ from starlette.applications import Starlette
 from starlette.responses import RedirectResponse
 from starlette.routing import Host, Mount, Route
 
+import seo
 from app.main import app as perfil_app
 from vecino.main import app as vecino_app
 from vota.main import app as vota_app
@@ -57,6 +58,8 @@ routes = (
     [Host(h, app=vota_app) for h in _hosts("VOTA_HOSTS")]
     + [Host(h, app=vecino_app) for h in _hosts("VECINO_HOSTS")]
     + [
+        Route("/robots.txt", seo.robots, methods=["GET", "HEAD"]),
+        Route("/sitemap.xml", seo.sitemap, methods=["GET", "HEAD"]),
         Route("/vota", _con_barra, methods=["GET", "HEAD"]),
         Route("/vecino", _con_barra, methods=["GET", "HEAD"]),
         Mount("/vota", app=vota_app),

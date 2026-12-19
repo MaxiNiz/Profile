@@ -71,10 +71,26 @@ CREATE TABLE IF NOT EXISTS votes (
     created_at TEXT NOT NULL,
     PRIMARY KEY (report_id, voter_key, kind)
 );
+CREATE TABLE IF NOT EXISTS push_subs (
+    endpoint TEXT PRIMARY KEY,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    device_key TEXT,
+    last_zone_at TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subs(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_device ON push_subs(device_key);
+CREATE TABLE IF NOT EXISTS push_log (
+    key TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL
+);
 """
 
 VOTE_COLUMNS = {"metoo": "me_too", "resolved": "resolve_votes", "flag": "flags"}
-DATE_FIELDS = ("created_at", "updated_at", "resolved_at", "last_seen")
+DATE_FIELDS = ("created_at", "updated_at", "resolved_at", "last_seen", "last_zone_at")
+PUSH_READY = True   # en Postgres pasa a False si todavía no se creó la tabla de avisos
 
 # Columnas que se sumaron después de la primera versión (se agregan solas en SQLite).
 REPORT_NEW_COLUMNS = {"user_id": "TEXT", "official_ref": "TEXT", "comments": "INTEGER NOT NULL DEFAULT 0",
@@ -141,6 +157,14 @@ def init_db() -> None:
         if not row or not row["t"]:
             raise RuntimeError("Faltan las tablas nuevas de Che Vecino (usuarios y comentarios): "
                                "ejecutá otra vez docs/vecino_schema.sql en Supabase.")
+        global PUSH_READY
+        with conn() as c:
+            row = c.execute("SELECT to_regclass('public.vecino_push_subs') AS t").fetchone()
+        PUSH_READY = bool(row and row["t"])
+        if not PUSH_READY:
+            import logging
+            logging.getLogger("vecino").warning("Avisos push apagados: falta la tabla vecino_push_subs "
+                                                "(ejecutá otra vez docs/vecino_schema.sql).")
         return
     if config.DB_PATH != ":memory:" and os.path.dirname(config.DB_PATH):
         os.makedirs(os.path.dirname(config.DB_PATH), exist_ok=True)
@@ -653,6 +677,18 @@ def set_place(rid: str, barrio: str | None, localidad: str | None) -> None:
     cache.clear("home:")
 
 
+def reset_bad_places(is_valid) -> int:
+    """Vuelve a NULL los barrios/localidades guardados mal (p. ej. un departamento como localidad) para recalcularlos."""
+    with conn() as c:
+        rows = _rows(c.execute(_sql(f"SELECT id, barrio, localidad FROM {_t('reports')} WHERE localidad IS NOT NULL")))
+        bad = [r["id"] for r in rows if not is_valid(r.get("barrio"), r.get("localidad"))]
+        for rid in bad:
+            c.execute(_sql(f"UPDATE {_t('reports')} SET barrio = NULL, localidad = NULL WHERE id = ?"), (rid,))
+    if bad:
+        cache.clear("home:")
+    return len(bad)
+
+
 def without_place(limit: int = 100) -> list[dict]:
     with conn() as c:
         cur = c.execute(_sql(f"SELECT id, lat, lon FROM {_t('reports')} WHERE localidad IS NULL LIMIT ?"), (limit,))
@@ -660,17 +696,24 @@ def without_place(limit: int = 100) -> list[dict]:
 
 
 def place_ranking(by: str = "barrio", limit: int = 50) -> list[dict]:
-    """Ranking por barrio (o por localidad): reclamos, resueltos y vecinos que se sumaron."""
-    col = "COALESCE(NULLIF(r.barrio, ''), NULLIF(r.localidad, ''))" if by == "barrio" else "NULLIF(r.localidad, '')"
-    loc = "MAX(NULLIF(r.localidad, ''))"
+    """Ranking por barrio (barrio + su localidad) o por localidad: reclamos, resueltos y vecinos que se sumaron."""
+    if by == "barrio":
+        # El barrio solo, sin caer a la localidad: "Resistencia" no es un barrio.
+        group = "NULLIF(r.barrio, ''), NULLIF(r.localidad, '')"
+        select = "NULLIF(r.barrio, '') AS lugar, NULLIF(r.localidad, '') AS localidad"
+        where = "NULLIF(r.barrio, '') IS NOT NULL"
+    else:
+        group = "NULLIF(r.localidad, '')"
+        select = "NULLIF(r.localidad, '') AS lugar, NULL AS localidad"
+        where = "NULLIF(r.localidad, '') IS NOT NULL"
     with conn() as c:
         cur = c.execute(
-            _sql(f"""SELECT {col} AS lugar, {loc} AS localidad, COUNT(*) AS total,
+            _sql(f"""SELECT {select}, COUNT(*) AS total,
                      SUM(CASE WHEN r.status = 'resuelto' THEN 1 ELSE 0 END) AS resueltos,
                      SUM(CASE WHEN r.status = 'abierto' THEN 1 ELSE 0 END) AS abiertos,
                      COALESCE(SUM(r.me_too), 0) AS vecinos
-                     FROM {_t('reports')} r WHERE NOT r.hidden AND {col} IS NOT NULL
-                     GROUP BY {col} ORDER BY vecinos DESC, total DESC LIMIT ?"""), (limit,))
+                     FROM {_t('reports')} r WHERE NOT r.hidden AND {where}
+                     GROUP BY {group} ORDER BY vecinos DESC, total DESC LIMIT ?"""), (limit,))
         rows = [dict(x) for x in cur.fetchall()]
     for x in rows:
         for k in ("total", "resueltos", "abiertos", "vecinos"):
@@ -700,3 +743,86 @@ def _days(r: dict) -> int:
 def milestone(days: int) -> int | None:
     reached = [m for m in MILESTONES if days >= m]
     return reached[-1] if reached else None
+
+
+
+# ---------------------------------------------------------------- Avisos push
+
+def save_push(sub: dict, user_id: str | None, device_key: str | None) -> None:
+    with conn() as c:
+        c.execute(
+            _sql(f"""INSERT INTO {_t('push_subs')} (endpoint, p256dh, auth, user_id, device_key, created_at)
+                     VALUES (?, ?, ?, ?, ?, ?)
+                     ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
+                     user_id = COALESCE(excluded.user_id, {_t('push_subs')}.user_id), device_key = excluded.device_key"""),
+            (sub["endpoint"], sub["p256dh"], sub["auth"], user_id, device_key, _ts(_now())))
+
+
+def delete_push(endpoint: str) -> None:
+    with conn() as c:
+        c.execute(_sql(f"DELETE FROM {_t('push_subs')} WHERE endpoint = ?"), (endpoint,))
+
+
+def has_push(device_key: str | None) -> bool:
+    if not device_key or not PUSH_READY:
+        return False
+    with conn() as c:
+        return c.execute(_sql(f"SELECT 1 FROM {_t('push_subs')} WHERE device_key = ? LIMIT 1"),
+                         (device_key,)).fetchone() is not None
+
+
+def push_for_report(report: dict, exclude_user: str | None = None) -> list[dict]:
+    """Suscripciones de quien hizo el reclamo (cuenta o dispositivo) y de los dispositivos que se sumaron."""
+    if not PUSH_READY:
+        return []
+    with conn() as c:
+        cur = c.execute(
+            _sql(f"""SELECT DISTINCT p.endpoint, p.p256dh, p.auth FROM {_t('push_subs')} p
+                     WHERE ((p.user_id IS NOT NULL AND p.user_id = ?)
+                         OR p.device_key = ?
+                         OR p.device_key IN (SELECT voter_key FROM {_t('votes')} WHERE report_id = ? AND kind = 'metoo'))
+                       AND (p.user_id IS NULL OR p.user_id <> ?)"""),
+            (report.get("user_id"), report.get("reporter_key") or "", report["id"], exclude_user or ""))
+        return _rows(cur)
+
+
+def push_for_user(user_id: str) -> list[dict]:
+    if not PUSH_READY:
+        return []
+    with conn() as c:
+        return _rows(c.execute(_sql(f"SELECT endpoint, p256dh, auth FROM {_t('push_subs')} WHERE user_id = ?"),
+                               (user_id,)))
+
+
+def push_zone_targets(lat: float, lon: float, exclude_user: str | None, min_hours: int = 3) -> list[dict]:
+    """Suscripciones de vecinos cuya zona incluye el punto, como mucho un aviso de zona cada `min_hours`."""
+    if not PUSH_READY:
+        return []
+    limit_ts = _now() - timedelta(hours=min_hours)
+    with conn() as c:
+        cur = c.execute(
+            _sql(f"""SELECT p.endpoint, p.p256dh, p.auth, p.last_zone_at, u.zone_lat, u.zone_lon, u.zone_radius
+                     FROM {_t('push_subs')} p JOIN {_t('users')} u ON u.id = p.user_id
+                     WHERE u.zone_lat IS NOT NULL AND u.id <> ? AND NOT u.banned"""),
+            (exclude_user or "",))
+        rows = _rows(cur)
+        out = []
+        for r in rows:
+            if r.get("last_zone_at") and r["last_zone_at"] > limit_ts:
+                continue
+            if distance_m(lat, lon, r["zone_lat"], r["zone_lon"]) <= (r["zone_radius"] or 1000):
+                out.append({"endpoint": r["endpoint"], "p256dh": r["p256dh"], "auth": r["auth"]})
+        for r in out:
+            c.execute(_sql(f"UPDATE {_t('push_subs')} SET last_zone_at = ? WHERE endpoint = ?"),
+                      (_ts(_now()), r["endpoint"]))
+    return out
+
+
+def push_once(key: str) -> bool:
+    """True la primera vez que se pide esta clave (para no repetir avisos programados)."""
+    if not PUSH_READY:
+        return False
+    with conn() as c:
+        cur = c.execute(_sql(f"INSERT INTO {_t('push_log')} (key, created_at) VALUES (?, ?) ON CONFLICT DO NOTHING"),
+                        (key, _ts(_now())))
+        return cur.rowcount == 1

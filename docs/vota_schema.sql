@@ -55,7 +55,21 @@ alter table public.results drop constraint if exists results_mode_check;
 alter table public.results add constraint results_mode_check
     check (mode in ('solo', 'desafio', 'decide', 'diaria', 'liga'));
 
+-- Avisos push (diciembre 2026)
+create table if not exists public.vota_push_subs (
+    endpoint   text primary key,
+    p256dh     text not null,
+    auth       text not null,
+    created_at timestamptz not null default now()
+);
+create table if not exists public.vota_push_log (
+    key        text primary key,
+    created_at timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------- Seguridad
+alter table public.vota_push_subs enable row level security;
+alter table public.vota_push_log  enable row level security;
 alter table public.answer_stats enable row level security;
 alter table public.challenges enable row level security;
 alter table public.plays      enable row level security;
@@ -64,9 +78,11 @@ alter table public.results    enable row level security;
 do $$
 begin
     if exists (select 1 from pg_roles where rolname = 'anon') then
-        revoke all on public.challenges, public.plays, public.results, public.answer_stats from anon;
+        revoke all on public.challenges, public.plays, public.results, public.answer_stats,
+                       public.vota_push_subs, public.vota_push_log from anon;
     end if;
     if exists (select 1 from pg_roles where rolname = 'authenticated') then
-        revoke all on public.challenges, public.plays, public.results, public.answer_stats from authenticated;
+        revoke all on public.challenges, public.plays, public.results, public.answer_stats,
+                       public.vota_push_subs, public.vota_push_log from authenticated;
     end if;
 end $$;

@@ -226,7 +226,12 @@ async def vitrina_soc():
     if _vitrina is None:
         from pathlib import Path
         from .soc.analyzer import analizar
-        texto = (Path(__file__).parent / "soc" / "samples" / "auth.log").read_text(encoding="utf-8")
+        try:
+            texto = (Path(__file__).parent / "soc" / "samples" / "auth.log").read_text(encoding="utf-8")
+        except OSError:
+            # Sin el log de ejemplo la portada igual tiene que cargar (solo se omite la vitrina).
+            logger.warning("Falta app/soc/samples/auth.log: la vitrina del Mini-SOC queda vacía")
+            return {"principal": None, "alertas": [], "lineas": 0, "tecnicas": 0}
         r = await analizar(texto, enriquecer_ips=False)
         _vitrina = {"principal": r.alertas[0] if r.alertas else None, "alertas": r.alertas,
                     "lineas": r.total_lineas, "tecnicas": len({a.mitre_id for a in r.alertas})}

@@ -138,9 +138,5 @@ def reverse(lat: float, lon: float) -> tuple[str | None, str | None] | None:
         return None
     if not feats:
         return (None, None)
-    p = feats[0].get("properties", {})
-    localidad = p.get("city") or p.get("town") or p.get("village") or p.get("county")
-    barrio = p.get("district") or p.get("locality") or p.get("suburb")
-    if barrio and localidad and barrio.lower() == localidad.lower():
-        barrio = None
-    return ((barrio or None) and barrio[:60], (localidad or None) and localidad[:60])
+    from vecino import places
+    return places.classify(feats[0].get("properties", {}))

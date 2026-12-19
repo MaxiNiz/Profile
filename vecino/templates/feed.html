@@ -1,4 +1,14 @@
 {% extends "base.html" %}
+{% block jsonld %}
+  <script type="application/ld+json">
+  { "@context": "https://schema.org", "@type": "WebApplication", "name": "Che, Vecino",
+    "url": "{{ site_base(request) }}{{ R }}/", "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Android, iOS, Windows, macOS", "inLanguage": "es-AR",
+    "areaServed": { "@type": "AdministrativeArea", "name": "Provincia del Chaco, Argentina" },
+    "description": "Reclamos de baches, calles anegadas, luz, agua y basurales en Resistencia y todo el Chaco, con fotos de los vecinos.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ARS" } }
+  </script>
+{% endblock %}
 {% block content %}
 <section class="intro">
   <div class="intro-text">

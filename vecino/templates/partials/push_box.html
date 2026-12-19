@@ -1,0 +1,12 @@
+{# Invitación a activar avisos. Variables: push_title, push_text, push_keep (deja la caja visible con el estado). #}
+{% if PUSH_KEY %}
+<section class="push-box" data-push-box {% if push_keep %}data-push-keep{% endif %} aria-labelledby="push-t-{{ push_id or 'x' }}">
+  <span class="push-ico" aria-hidden="true"></span>
+  <div>
+    <h3 id="push-t-{{ push_id or 'x' }}">{{ push_title }}</h3>
+    <p class="small">{{ push_text }}</p>
+    <p class="small muted" data-push-state hidden></p>
+    <button class="btn vial" type="button" data-push>Activar avisos</button>
+  </div>
+</section>
+{% endif %}

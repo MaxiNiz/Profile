@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Che, Vecino — Lo que pasa en tu barrio{% endblock %}</title>
-  <meta name="description" content="Baches, calles anegadas, cortes de luz y agua, basurales: reportalos con una foto, sumá tu reclamo, comentá con tus vecinos y seguí cuántos días llevan sin resolverse.">
+  <meta name="description" content="{% block description %}Baches, calles anegadas, cortes de luz y agua, basurales en Resistencia y todo el Chaco: reportalos con una foto, sumá tu reclamo y seguí cuántos días llevan sin resolverse.{% endblock %}">
   <meta name="theme-color" content="#1F2226">
   {% block og %}
   <meta property="og:title" content="Che, Vecino: ¿a vos también te pasa?">
@@ -12,6 +12,11 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
   {% endblock %}
+  <link rel="canonical" href="{{ canonical(request) }}">
+  <meta property="og:url" content="{{ canonical(request) }}">
+  <meta property="og:site_name" content="Che, Vecino">
+  {% if GOOGLE_VERIF %}<meta name="google-site-verification" content="{{ GOOGLE_VERIF }}">{% endif %}
+  {% block jsonld %}{% endblock %}
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="manifest" href="{{ R }}/manifest.webmanifest">
   <link rel="icon" href="{{ R }}/static/icons/icon-192.png" type="image/png">
@@ -27,6 +32,7 @@
   <script src="{{ R }}/static/js/app.js?v={{ V }}" defer data-root="{{ R }}" id="app-js"></script>
   <script src="{{ R }}/static/js/install.js?v={{ V }}" defer data-root="{{ R }}" data-name="Che, Vecino"
           data-icon="{{ R }}/static/icons/icon-192.png" data-qr="{{ R }}/app/qr.svg" data-delay="8"></script>
+  {% if PUSH_KEY %}<script src="{{ R }}/static/js/push.js?v={{ V }}" defer data-root="{{ R }}" data-key="{{ PUSH_KEY }}"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </head>
 <body>
@@ -46,12 +52,12 @@
         <a href="{{ R }}/reclamados" {% if path.startswith('/reclamados') %}aria-current="page"{% endif %}>Más reclamados</a>
         <a href="{{ R }}/barrios" {% if path.startswith('/barrios') %}aria-current="page"{% endif %}>Barrios</a>
         {% if me %}
-        <a href="{{ R }}/novedades" {% if path.startswith('/novedades') %}aria-current="page"{% endif %}>Novedades{% if unread %} <span class="badge">{{ unread }}</span>{% endif %}</a>
-        <a href="{{ R }}/perfil" {% if path.startswith('/perfil') %}aria-current="page"{% endif %}>@{{ me.username }}</a>
+        <a class="nav-bell" href="{{ R }}/novedades" title="Novedades" aria-label="Novedades{% if unread %}: {{ unread }} sin leer{% endif %}" {% if path.startswith('/novedades') %}aria-current="page"{% endif %}><span class="ti ti-bell" aria-hidden="true"></span>{% if unread %}<b class="dot-badge" aria-hidden="true">{{ unread if unread < 100 else '99+' }}</b>{% endif %}</a>
+        <a class="nav-user" href="{{ R }}/perfil" title="Mi perfil" {% if path.startswith('/perfil') %}aria-current="page"{% endif %}>@{{ me.username }}</a>
         {% else %}
         <a href="{{ R }}/entrar?sig={{ path or '/' }}">Entrar</a>
         {% endif %}
-        <a href="{{ R }}/app" data-app-download>Descargar app</a>
+        <a class="nav-app" href="{{ R }}/app" data-app-download>Descargar app</a>
         <a class="btn vial small-btn" href="{{ R }}/reportar">Reportar</a>
       </nav>
       <a class="bar-app" href="{{ R }}/app" data-app-download>Descargar app</a>
@@ -70,7 +76,7 @@
     <a href="{{ R }}/" {% if path in ('', '/') %}aria-current="page"{% endif %}><span class="ti ti-home" aria-hidden="true"></span>Inicio</a>
     <a href="{{ R }}/mapa" {% if path.startswith('/mapa') %}aria-current="page"{% endif %}><span class="ti ti-map" aria-hidden="true"></span>Mapa</a>
     <a class="tab-report" href="{{ R }}/reportar"><span class="ti ti-plus" aria-hidden="true"></span>Reportar</a>
-    <a href="{{ R }}/novedades" {% if path.startswith('/novedades') %}aria-current="page"{% endif %}><span class="ti ti-bell" aria-hidden="true">{% if unread %}<b class="dot-badge">{{ unread if unread < 10 else '9+' }}</b>{% endif %}</span>Novedades</a>
+    <a href="{{ R }}/novedades" {% if path.startswith('/novedades') %}aria-current="page"{% endif %}><span class="ti-wrap"><span class="ti ti-bell" aria-hidden="true"></span>{% if unread %}<b class="dot-badge" aria-hidden="true">{{ unread if unread < 10 else '9+' }}</b>{% endif %}</span>Novedades{% if unread %}<span class="sr-only">: {{ unread }} sin leer</span>{% endif %}</a>
     <a href="{{ R }}/perfil" {% if path.startswith('/perfil') or path.startswith('/entrar') or path.startswith('/registrarme') %}aria-current="page"{% endif %}><span class="ti ti-user" aria-hidden="true"></span>{{ 'Perfil' if me else 'Entrar' }}</a>
   </nav>
   {% endblock %}

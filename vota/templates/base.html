@@ -4,13 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Votá Informado — Chaco 2027{% endblock %}</title>
-  <meta name="description" content="Trivias, desafíos y datos para entender la política y llegar informado a las elecciones 2027 en el Chaco.">
+  <meta name="description" content="{% block description %}Trivias, desafíos y datos para entender la política y llegar informado a las elecciones 2027 en el Chaco.{% endblock %}">
   <meta name="theme-color" content="#0F2340">
   {% block og %}
   <meta property="og:title" content="Votá Informado: ¿sabés qué hizo cada gobierno?">
   <meta property="og:description" content="Liga semanal, desafíos con amigos y trivia de gobiernos y partidos, con fuentes.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ site_base(request) }}{{ R }}/static/icons/icon-512.png">
   {% endblock %}
+  <link rel="canonical" href="{{ canonical(request) }}">
+  <meta property="og:url" content="{{ canonical(request) }}">
+  <meta property="og:site_name" content="Votá Informado">
+  {% if GOOGLE_VERIF %}<meta name="google-site-verification" content="{{ GOOGLE_VERIF }}">{% endif %}
+  {% block jsonld %}{% endblock %}
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="manifest" href="{{ R }}/manifest.webmanifest">
   <link rel="icon" href="{{ R }}/static/icons/icon-192.png" type="image/png">
@@ -24,6 +30,7 @@
   <script src="{{ R }}/static/app.js?v={{ V }}" defer></script>
   <script src="{{ R }}/static/install.js?v={{ V }}" defer data-root="{{ R }}" data-name="Votá Informado"
           data-icon="{{ R }}/static/icons/icon-192.png" data-qr="{{ R }}/app/qr.svg" data-sw="{{ R }}/sw.js" data-delay="10"></script>
+  {% if PUSH_KEY %}<script src="{{ R }}/static/push.js?v={{ V }}" defer data-root="{{ R }}" data-key="{{ PUSH_KEY }}"></script>{% endif %}
 </head>
 <body>
   {% set path = request.url.path[R|length:] %}

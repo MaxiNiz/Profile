@@ -47,3 +47,15 @@ services:
         generateValue: true
       - key: VECINO_ADMIN_KEY    # clave del panel de moderación /vecino/admin (16+ caracteres)
         sync: false
+      # ---------- Avisos push (python generar_claves_push.py)
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_CONTACTO      # mailto:tu-mail
+        sync: false
+      # ---------- Google
+      - key: GOOGLE_VERIFICACION # código de Search Console (meta etiqueta), sin comillas
+        sync: false
+      - key: SITIO_URL           # opcional: https://tu-dominio cuando lo tengas
+        sync: false

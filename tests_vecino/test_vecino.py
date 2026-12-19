@@ -502,3 +502,78 @@ def test_whole_province_birthdays_and_places(monkeypatch):
     assert "Resistencia" in c.get("/barrios?por=localidad").text
     # Íconos dibujados en lugar de letras
     assert "<svg" in c.get("/mapa").text
+
+
+def test_places_departamento_no_es_localidad_y_ciudad_no_es_barrio():
+    from vecino import places, db
+    assert places.classify({"district": "Resistencia", "county": "San Fernando"}) == (None, "Resistencia")
+    assert places.classify({"locality": "Villa Prosperidad", "city": "Resistencia", "county": "Departamento San Fernando"}) == ("Villa Prosperidad", "Resistencia")
+    assert places.classify({"county": "San Fernando"}) == (None, None)
+    assert places.classify({"city": "Quitilipi", "county": "Quitilipi"}) == (None, "Quitilipi")
+    # Corrige lo guardado mal y el ranking por barrio no muestra localidades
+    db.create_report("plcuno01", "otro", -26.2, -61.2, None, None, None, "kplc")
+    db.set_place("plcuno01", "Resistencia", "San Fernando")
+    assert db.reset_bad_places(places.is_valid) >= 1
+    db.set_place("plcuno01", None, "Resistencia")
+    assert all(x["lugar"] != "Resistencia" for x in db.place_ranking("barrio"))
+    assert any(x["lugar"] == "Resistencia" for x in db.place_ranking("localidad"))
+
+
+def _fake_sub(n):
+    return {"endpoint": f"https://push.example.com/{n}", "keys": {"p256dh": "B" * 87, "auth": "a" * 22}}
+
+
+def test_push_avisos(monkeypatch):
+    import pushkit
+    from vecino import notify
+    pub, priv = pushkit.generate_keys()
+    monkeypatch.setenv("VAPID_PUBLIC_KEY", pub)
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", priv)
+    sent = []
+    monkeypatch.setattr(pushkit, "_sender", lambda sub, payload: sent.append((sub["endpoint"], payload)) or 201)
+    monkeypatch.setattr(pushkit, "send", lambda subs, payload, on_gone=None, wait=False:
+                        [pushkit._send_one(s, payload) for s in subs])
+    with db.conn() as c:
+        c.execute(db._sql(f"DELETE FROM {db._t('push_subs')}"))
+        c.execute(db._sql(f"DELETE FROM {db._t('push_log')}"))
+
+    owner = client()
+    signup(owner, "duenia")
+    owner.post("/perfil/zona", data={"lat": CENTER[0], "lon": CENTER[1], "radio": 1500})
+    assert 'data-key="' in owner.get("/novedades").text           # el botón aparece con claves cargadas
+    assert owner.post("/push/suscribir", json=_fake_sub("owner")).status_code == 204
+    assert owner.post("/push/suscribir", json={"endpoint": "http://x"}).status_code == 400
+
+    # Reclamo nuevo en la zona de "duenia" hecho por otro vecino -> aviso de zona (y no se repite enseguida)
+    other = client()
+    signup(other, "otro_vecino")
+    rid = post_report(other).json()["id"]
+    assert [e for e, p in sent if p["title"] == "Nuevo reclamo en tu zona"] == ["https://push.example.com/owner"]
+    post_report(other, cat="luz", lat=CENTER[0] + 0.002)
+    assert len([1 for e, p in sent if p["title"] == "Nuevo reclamo en tu zona"]) == 1
+
+    # Reclamo de "duenia": un comentario le avisa a ella, no al que comenta
+    sent.clear()
+    mine = post_report(owner, cat="agua", lat=CENTER[0] - 0.004).json()["id"]
+    other.post("/push/suscribir", json=_fake_sub("other"))
+    other.post(f"/r/{mine}/comentar", data={"texto": "Acá también pasa lo mismo"})
+    assert [(e, p["title"]) for e, p in sent] == [("https://push.example.com/owner", "@otro_vecino comentó tu reclamo")]
+
+    # Se resuelve: avisa a la dueña y a los que se sumaron
+    sent.clear()
+    other.post(f"/r/{mine}/metoo")
+    report = db.get_report(mine)
+    notify.resolved(report)
+    assert {e for e, _ in sent} == {"https://push.example.com/owner", "https://push.example.com/other"}
+
+    # Baja
+    owner.post("/push/baja", json={"endpoint": "https://push.example.com/owner"})
+    assert db.push_for_user(db.get_user_by_name("duenia")["id"]) == []
+    assert db.push_once("k1") and not db.push_once("k1")
+
+
+def test_push_apagado_sin_claves(monkeypatch):
+    monkeypatch.delenv("VAPID_PUBLIC_KEY", raising=False)
+    c = client()
+    assert "push.js" not in c.get("/").text
+    assert c.post("/push/suscribir", json=_fake_sub("x")).status_code == 404

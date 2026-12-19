@@ -2,6 +2,41 @@
 
 {% block title %}Maximiliano Niz · Analista de ciberseguridad y desarrollador Python{% endblock %}
 
+{% block jsonld %}
+    <script type="application/ld+json" nonce="{{ request.state.csp_nonce }}">
+{ 
+ "@context": "https://schema.org",
+ "@type": "Person",
+ "name": "Maximiliano Niz",
+ "alternateName": "Edgardo Maximiliano Niz",
+ "jobTitle": "Analista de ciberseguridad y desarrollador Python",
+ "address": { 
+  "@type": "PostalAddress",
+  "addressLocality": "Resistencia",
+  "addressRegion": "Chaco",
+  "addressCountry": "AR"
+  },
+ "knowsAbout": [
+  "Ciberseguridad",
+  "SOC",
+  "Python",
+  "FastAPI",
+  "Desarrollo web",
+  "SIG / QGIS"
+ ],
+ "hasCredential": { 
+  "@type": "EducationalOccupationalCredential",
+  "name": "ISC2 Certified in Cybersecurity (CC)"
+  },
+ "sameAs": [
+  "https://www.linkedin.com/in/maximiliano-niz-cyber",
+  "https://github.com/MaxiNiz",
+  "https://hackerone.com/maxiniz",
+  "https://tryhackme.com/p/MaxiNiz"
+ ]
+ }
+    </script>
+{% endblock %}
 {% block content %}
 {% set colores = {"critica": "#E26A52", "alta": "#E39456", "media": "#D9B15C", "baja": "#6E829A"} %}
 {% set nombres_sev = {"critica": "Crítica", "alta": "Alta", "media": "Media", "baja": "Baja"} %}

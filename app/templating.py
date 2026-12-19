@@ -19,6 +19,8 @@ def formato_pesos(valor) -> str:
 
 
 templates.env.filters["ars"] = formato_pesos
+# Etiquetas para Google (URL canónica, verificación de Search Console). Ver seo.py.
+__import__("seo").install(templates)
 
 # Starlette cambió la firma de TemplateResponse:
 #   < 0.29     -> TemplateResponse(name, context, ...)   (context debe incluir "request")

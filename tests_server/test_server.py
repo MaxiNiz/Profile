@@ -98,3 +98,20 @@ def test_sin_barra_redirige():
             r = c.get(p, follow_redirects=False)
             assert r.status_code == 308 and r.headers["location"].endswith(p + "/")
             assert c.get(p).status_code == 200
+
+
+def test_seo_robots_sitemap_y_canonical(monkeypatch):
+    from fastapi.testclient import TestClient
+    import server
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://maxiniz.onrender.com")
+    c = TestClient(server.app)
+    robots = c.get("/robots.txt").text
+    assert "Sitemap: https://maxiniz.onrender.com/sitemap.xml" in robots and "Disallow: /vecino/admin" in robots
+    sm = c.get("/sitemap.xml")
+    assert sm.headers["content-type"].startswith("application/xml")
+    for path in ("/</loc>", "/vota/liga</loc>", "/vecino/barrios</loc>"):
+        assert f"https://maxiniz.onrender.com{path}" in sm.text
+    html = c.get("/vecino/mapa?tipo=bache", headers={"Host": "evil.example"}).text
+    assert '<link rel="canonical" href="https://maxiniz.onrender.com/vecino/mapa">' in html
+    assert "evil.example" not in html
+    assert '"@type": "Person"' in c.get("/").text

@@ -46,6 +46,10 @@
     </form>
   </section>
 
+  {% with push_id="p", push_keep=True, push_title="Avisos en este dispositivo", push_text="Comentarios en tus reportes, reclamos nuevos en tu zona y cuando arreglan lo que seguís. Nada de publicidad." %}
+  {% include "partials/push_box.html" %}
+  {% endwith %}
+
   <section>
     <h2>Mis reportes</h2>
     {% if mine %}

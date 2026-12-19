@@ -103,6 +103,34 @@ begin
     end if;
 end $$;
 
+-- ---------------------------------------------------------------- Avisos push (diciembre 2026)
+create table if not exists public.vecino_push_subs (
+    endpoint     text primary key,
+    p256dh       text not null,
+    auth         text not null,
+    user_id      text references public.vecino_users(id) on delete cascade,
+    device_key   text,
+    last_zone_at timestamptz,
+    created_at   timestamptz not null default now()
+);
+create index if not exists vecino_push_user_idx   on public.vecino_push_subs (user_id);
+create index if not exists vecino_push_device_idx on public.vecino_push_subs (device_key);
+create table if not exists public.vecino_push_log (
+    key        text primary key,
+    created_at timestamptz not null default now()
+);
+alter table public.vecino_push_subs enable row level security;
+alter table public.vecino_push_log  enable row level security;
+do $$
+begin
+    if exists (select 1 from pg_roles where rolname = 'anon') then
+        revoke all on public.vecino_push_subs, public.vecino_push_log from anon;
+    end if;
+    if exists (select 1 from pg_roles where rolname = 'authenticated') then
+        revoke all on public.vecino_push_subs, public.vecino_push_log from authenticated;
+    end if;
+end $$;
+
 -- ---------------------------------------------------------------- Bucket de fotos
 -- Público solo para LEER por URL (las fotos se ven en el mapa). Subir, listar y borrar: solo el servidor.
 -- Límite de 2 MB por foto y solo JPEG (la app ya las comprime y las re-codifica).

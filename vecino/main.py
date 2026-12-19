@@ -14,6 +14,8 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
 from vecino import accounts, cache, cards, config, db, images, moderation, storage, weather
+import pushkit
+from vecino import notify
 from vecino.categories import CATEGORIES, icon_html
 from markupsafe import Markup
 from vecino.security import (
@@ -30,8 +32,11 @@ log = __import__("logging").getLogger("vecino")
 
 def fill_places(limit: int = 200) -> None:
     """Completa barrio y localidad de los reclamos que no los tienen (en segundo plano)."""
-    from vecino import geocode
+    from vecino import geocode, places
     try:
+        fixed = db.reset_bad_places(places.is_valid)
+        if fixed:
+            log.info("Barrios/localidades a corregir: %s", fixed)
         for r in db.without_place(limit):
             place = geocode.reverse(r["lat"], r["lon"])
             if place is None:  # el servicio no responde: se reintenta en el próximo arranque
@@ -85,6 +90,8 @@ def _initial_load_if_empty() -> None:
 async def lifespan(_):
     db.init_db()
     _initial_load_if_empty()
+    if notify.ready():
+        pushkit.every(30 * 60, notify.birthdays_job, "vecino-cumples")
     yield
     db.close_db()
 
@@ -136,6 +143,7 @@ def _ago(dt) -> str:
 
 def _ctx(request: Request) -> dict:
     r = root(request)
+    notify.ROOT = r
     me = accounts.current_user(request)
     return {
         "R": r,
@@ -150,6 +158,7 @@ def _ctx(request: Request) -> dict:
         "DEV_URL": config.DEV_URL,
         "me": me,
         "unread": _unread(me),
+        "PUSH_KEY": pushkit.public_key() if notify.ready() else "",
     }
 
 
@@ -163,6 +172,8 @@ def _unread(me: dict | None) -> int:
 
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates", context_processors=[_ctx])
+# Etiquetas para Google (URL canónica, verificación de Search Console). Ver seo.py.
+__import__("seo").install(templates)
 
 
 def page(request: Request, name: str, status_code: int = 200, **ctx):
@@ -486,6 +497,7 @@ async def api_create(
     report = db.create_report(rid, category, lat, lon, description, address, photo_key, voter,
                               user_id=me["id"] if me else None)
     _fill_place_later(report["id"], lat, lon)
+    notify.new_in_zone(report)
     return JSONResponse({"id": report["id"], "url": f"{root(request)}/r/{report['id']}"}, status_code=201)
 
 
@@ -508,6 +520,7 @@ async def comment(request: Request, rid: str, texto: str = Form("")):
     except ValueError as exc:
         return _comments_partial(request, report, error=str(exc), status_code=422)
     db.add_comment(report["id"], me["id"], body)
+    notify.comment(report, me, body)
     return _comments_partial(request, db.get_report(report["id"]))
 
 
@@ -572,7 +585,10 @@ async def vote(request: Request, rid: str, action: str):
     report = _report_or_404(rid)
     if kind == "metoo" and report["status"] != "abierto":
         raise HTTPException(400, "Este problema ya figura como resuelto.")
+    was = report["status"]
     _, report = db.add_vote(report["id"], voter, kind)
+    if was != "resuelto" and report["status"] == "resuelto":
+        notify.resolved(report)
     if report["hidden"]:
         return HTMLResponse('<p class="note">Gracias. El reporte quedó oculto hasta que lo revisemos.</p>')
     kinds = db.voter_kinds(report["id"], voter)
@@ -795,13 +811,45 @@ async def admin_action(request: Request, rid: str, action: str):
         storage.delete(report["photo_key"])
         db.admin_set(report["id"], photo_key=None)
     elif action == "resolver":
-        db.admin_set(report["id"], status="resuelto", resolved_at=datetime.now(timezone.utc))
+        updated = db.admin_set(report["id"], status="resuelto", resolved_at=datetime.now(timezone.utc))
+        if report["status"] != "resuelto" and updated:
+            notify.resolved(updated)
     elif action == "reabrir":
         db.admin_set(report["id"], status="abierto", resolved_at=None)
     else:
         raise HTTPException(400, "Acción desconocida.")
     return RedirectResponse(f"{root(request)}/admin?ver={request.query_params.get('ver', 'pendientes')}",
                             status_code=303)
+
+
+# ---------------------------------------------------------------- Avisos push
+
+@app.post("/push/suscribir")
+async def push_subscribe(request: Request):
+    if not notify.ready():
+        raise HTTPException(404, "Los avisos no están activados en este servidor.")
+    vote_limiter.check(request)
+    try:
+        data = await request.json()
+    except Exception:
+        data = None
+    sub = pushkit.valid_subscription(data if isinstance(data, dict) else {})
+    if not sub:
+        raise HTTPException(400, "Suscripción inválida.")
+    me = accounts.current_user(request)
+    db.save_push(sub, me["id"] if me else None, device_key(request))
+    return Response(status_code=204)
+
+
+@app.post("/push/baja")
+async def push_unsubscribe(request: Request):
+    try:
+        data = await request.json()
+        endpoint = str(data["endpoint"])[:1000]
+    except Exception:
+        raise HTTPException(400, "Falta la suscripción.")
+    db.delete_push(endpoint)
+    return Response(status_code=204)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])

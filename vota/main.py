@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
+import pushkit
 from vota import db, share
 from vota.data import decide, glossary, questions
 from vota.security import clean_alias, create_limiter, play_limiter
@@ -34,6 +35,8 @@ NATIONAL_ELECTION = "2027-10-24"  # cuarto domingo de octubre (Código Electoral
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init_db()
+    if push_ready():
+        pushkit.every(30 * 60, liga_push_job, "vota-liga")
     yield
     db.close_db()
 
@@ -58,14 +61,26 @@ def asset_version(folder) -> str:
 
 
 ASSET_V = asset_version(BASE_DIR / "static")
+PUSH_ROOT = os.getenv("VOTA_PREFIJO", "/vota")   # para los avisos programados, que no tienen pedido propio
+
+
+def push_ready() -> bool:
+    return pushkit.enabled() and db.PUSH_READY
+
+
 def _root_ctx(request: Request) -> dict:
     # Prefijo donde está montada la app ("/vota" en el servidor compartido, "" con dominio propio).
+    global PUSH_ROOT
+    PUSH_ROOT = request.scope.get("root_path", "")
     return {"R": request.scope.get("root_path", ""), "V": ASSET_V,
+            "PUSH_KEY": pushkit.public_key() if push_ready() else "",
             "DEV_NAME": os.getenv("DESARROLLO_NOMBRE", "William Wilson"), "DEV_URL": os.getenv("DESARROLLO_URL", "/")}
 
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates", context_processors=[_root_ctx])
 templates.env.globals["categories"] = questions.CATEGORIES
+# Etiquetas para Google (URL canónica, verificación de Search Console). Ver seo.py.
+__import__("seo").install(templates)
 
 
 def _pct(stats: dict, idx: int) -> int:
@@ -160,6 +175,26 @@ def last_week_champion() -> dict | None:
     return {**top[0], "code": code, "week": f"semana {int(week)} de {year}", "total": LIGA_LEN}
 
 
+def liga_push_job(now: datetime | None = None) -> None:
+    """Dos avisos por semana como máximo: el lunes cuando arranca la liga y el domingo a la tarde, antes del cierre."""
+    if not push_ready():
+        return
+    local = (now or datetime.now(timezone.utc)) - timedelta(hours=3)
+    code = liga_code(local.date())
+    payload, key = None, None
+    if local.isoweekday() == 1 and local.hour >= 10:
+        champ = last_week_champion()
+        body = (f"Ganó {champ['alias']} con {champ['points']} puntos. ¿Le ganás esta semana?" if champ
+                else "Diez preguntas nuevas sobre qué hizo cada gobierno. Cuenta tu primera partida.")
+        payload, key = {"title": "Arrancó la Liga de la semana", "body": body}, f"liga-inicio:{code}"
+    elif local.isoweekday() == 7 and local.hour >= 18:
+        payload, key = {"title": "Últimas horas de la Liga",
+                        "body": "Esta noche se cierra la tabla. Si no jugaste, todavía estás a tiempo."}, f"liga-cierre:{code}"
+    if payload and db.push_once(key):
+        payload.update(url=f"{PUSH_ROOT}/liga", tag="liga")
+        pushkit.send(db.all_push(), payload, on_gone=db.delete_push)
+
+
 def _daily_id() -> int:
     all_ids = questions.ids_for(None)
     return all_ids[date.today().toordinal() % len(all_ids)]
@@ -188,6 +223,38 @@ async def liga_page(request: Request):
     return page(request, "liga.html", ranking=db.first_play_ranking(code), players=db.count_players(code),
                 champion=champ, champ_share=champ_share,
                 days_left=liga_days_left(), alias=request.session.get("alias", ""), length=LIGA_LEN)
+
+
+@app.post("/push/suscribir")
+async def push_subscribe(request: Request):
+    if not push_ready():
+        raise HTTPException(404, "Los avisos no están activados en este servidor.")
+    origin = request.headers.get("origin")
+    if origin and urlparse(origin).netloc != request.url.netloc:
+        raise HTTPException(403, "Origen no permitido.")
+    play_limiter.check(request)
+    try:
+        data = await request.json()
+    except Exception:
+        data = None
+    sub = pushkit.valid_subscription(data if isinstance(data, dict) else {})
+    if not sub:
+        raise HTTPException(400, "Suscripción inválida.")
+    db.save_push(sub)
+    return Response(status_code=204)
+
+
+@app.post("/push/baja")
+async def push_unsubscribe(request: Request):
+    origin = request.headers.get("origin")
+    if origin and urlparse(origin).netloc != request.url.netloc:
+        raise HTTPException(403, "Origen no permitido.")
+    try:
+        endpoint = str((await request.json())["endpoint"])[:1000]
+    except Exception:
+        raise HTTPException(400, "Falta la suscripción.")
+    db.delete_push(endpoint)
+    return Response(status_code=204)
 
 
 @app.get("/liga/campeon.png")

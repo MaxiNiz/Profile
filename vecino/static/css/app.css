@@ -235,7 +235,17 @@ main.full { max-width: none; padding: 0; }
 .tabbar .tab-report { color: var(--vial); }
 .dot-badge { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; border-radius: 999px; background: var(--vial);
              color: var(--asfalto); font: 900 .68rem/18px var(--font); text-align: center; padding: 0 4px; }
-.ti-bell .dot-badge { -webkit-mask: none; mask: none; }
+/* El número va FUERA del ícono: el ícono es una máscara y recortaría todo lo que tenga adentro. */
+.ti-wrap { position: relative; display: block; }
+.ti-wrap .dot-badge { top: -7px; right: -12px; }
+.top-nav a { white-space: nowrap; }
+.logo-word { white-space: nowrap; }
+.nav-bell { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; }
+.nav-bell .ti { width: 22px; height: 22px; }
+.nav-bell .dot-badge { top: -3px; right: -8px; }
+.nav-user { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1060px) { .top-nav .nav-app { display: none; } .top-nav { gap: .85rem; } }
+@media (max-width: 960px) { .nav-user { max-width: 6.5rem; } }
 
 /* Feed */
 .feed-wrap { max-width: 620px; margin: 0 auto; }
@@ -494,3 +504,16 @@ main { max-width: 1120px; }
 .place-n { text-align: right; line-height: 1; }
 .place-n b { display: block; font-size: 1.5rem; font-weight: 900; }
 .place-n small { font-size: .75rem; color: var(--gris); font-weight: 700; }
+
+/* ---------- Avisos push */
+.push-box { display: flex; gap: .9rem; align-items: flex-start; background: var(--asfalto); color: var(--blanco);
+            border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; }
+.push-box[hidden] { display: none; }
+.push-box h3 { margin: 0 0 .25rem; font-size: 1.05rem; color: var(--vial); }
+.push-box p { margin: 0 0 .6rem; color: #DADDE1; }
+.push-box .muted { color: #AEB3BA; }
+.push-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--vial); position: relative; }
+.push-ico::after { content: ""; position: absolute; inset: 9px; background: var(--asfalto);
+                   -webkit-mask: var(--bell) center / contain no-repeat; mask: var(--bell) center / contain no-repeat; }
+.push-box { --bell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1z'/%3E%3C/svg%3E"); }
+.push-box [data-push][aria-pressed="true"] { background: transparent; color: var(--blanco); border: 2px solid #5B6068; }

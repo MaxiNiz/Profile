@@ -2,6 +2,9 @@
 {% block title %}Novedades — Che, Vecino{% endblock %}
 {% block content %}
 <h1>Novedades</h1>
+{% with push_id="n", push_title="Que te lleguen al celular", push_text="Activá los avisos y no hace falta entrar para enterarte: te avisamos cuando comentan tus reportes, cuando hay algo nuevo en tu zona y cuando arreglan lo que seguís." %}
+{% include "partials/push_box.html" %}
+{% endwith %}
 {% if not me.zone_lat %}
 <p class="note">Elegí <a href="{{ R }}/perfil#zona">tu zona</a> y te avisamos acá cuando un vecino reporta algo cerca tuyo.</p>
 {% endif %}

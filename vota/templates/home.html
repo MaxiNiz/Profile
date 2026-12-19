@@ -1,4 +1,13 @@
 {% extends "base.html" %}
+{% block jsonld %}
+  <script type="application/ld+json">
+  { "@context": "https://schema.org", "@type": "WebApplication", "name": "Votá Informado",
+    "url": "{{ site_base(request) }}{{ R }}/", "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Android, iOS, Windows, macOS", "inLanguage": "es-AR",
+    "description": "Trivia y liga semanal sobre gobiernos, partidos e instituciones de la Argentina y el Chaco, con fuentes.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ARS" } }
+  </script>
+{% endblock %}
 {% block content %}
 <section class="hero">
   <div>
@@ -37,6 +46,8 @@
     <a class="btn sol block" href="{{ R }}/liga">Jugar la liga</a>
   </aside>
 </section>
+
+<div class="band">{% include "partials/push_box.html" %}</div>
 
 <section class="band">
   <h2>Elegí cómo jugar</h2>

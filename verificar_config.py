@@ -84,7 +84,7 @@ out(OK if len(pc) >= 12 else WARN, "PANEL_CLAVE " + ("configurada: panel de visi
 
 print("\n== Votá Informado (/vota) ==")
 secret("VOTA_SECRET_KEY", 16)
-db_url("VOTA_DATABASE_URL", ["challenges", "plays", "results", "answer_stats"],
+db_url("VOTA_DATABASE_URL", ["challenges", "plays", "results", "answer_stats", "vota_push_subs"],
        [("partidas guardadas", "SELECT count(*) FROM results"),
         ("modo liga habilitado", "SELECT CASE WHEN pg_get_constraintdef(oid) LIKE '%liga%' THEN 'sí' ELSE 'NO: corré docs/vota_schema.sql' END "
                                  "FROM pg_constraint WHERE conname = 'results_mode_check'")])
@@ -93,7 +93,7 @@ print("\n== Che Vecino (/vecino) ==")
 secret("VECINO_SECRET_KEY", 16)
 ak = os.getenv("VECINO_ADMIN_KEY", "")
 out(OK if len(ak) >= 16 else WARN, "VECINO_ADMIN_KEY " + ("configurada: panel en /vecino/admin" if len(ak) >= 16 else "vacía o corta: el panel /vecino/admin está apagado"))
-db_url("VECINO_DATABASE_URL", ["vecino_reports", "vecino_votes", "vecino_users", "vecino_comments"],
+db_url("VECINO_DATABASE_URL", ["vecino_reports", "vecino_votes", "vecino_users", "vecino_comments", "vecino_push_subs"],
        [("columnas nuevas (fuente de los diarios)", "SELECT CASE WHEN count(*) = 2 THEN 'sí' ELSE 'NO: corré docs/vecino_schema.sql' END "
                                                    "FROM information_schema.columns WHERE table_name = 'vecino_reports' "
                                                    "AND column_name IN ('source_name', 'source_url')"),
@@ -117,6 +117,25 @@ if su and sk:
         out(WARN, "VECINO_SUPABASE_URL y VECINO_DATABASE_URL parecen de proyectos distintos: deberían ser el mismo")
 else:
     out(WARN, "VECINO_SUPABASE_URL/KEY vacías: las fotos se guardan en data/ (en Render se pierden con cada deploy)")
+
+print("\n== Avisos push (las dos apps) ==")
+vp, vk = os.getenv("VAPID_PUBLIC_KEY", "").strip(), os.getenv("VAPID_PRIVATE_KEY", "").strip()
+if vp and vk:
+    try:
+        import base64
+        pad = lambda x: x + "=" * (-len(x) % 4)
+        ok = len(base64.urlsafe_b64decode(pad(vp))) == 65 and len(base64.urlsafe_b64decode(pad(vk))) == 32
+    except Exception:
+        ok = False
+    out(OK if ok else BAD, "claves VAPID " + ("válidas" if ok else "con formato inválido: generalas con python generar_claves_push.py"))
+    vc = os.getenv("VAPID_CONTACTO", "")
+    out(OK if vc else WARN, "VAPID_CONTACTO " + (vc if vc else "vacío: poné mailto:tu-mail (lo piden los servicios de avisos)"))
+else:
+    out(WARN, "VAPID_PUBLIC_KEY/PRIVATE_KEY vacías: los avisos al celular están apagados (python generar_claves_push.py)")
+
+print("\n== Google ==")
+out(OK if os.getenv("SITIO_URL") else WARN, "SITIO_URL " + (os.getenv("SITIO_URL", "") or "vacía: en Render se usa la dirección .onrender.com (bien hasta tener dominio)"))
+out(OK if os.getenv("GOOGLE_VERIFICACION") else WARN, "GOOGLE_VERIFICACION " + ("configurada" if os.getenv("GOOGLE_VERIFICACION") else "vacía: hace falta para verificar el sitio en Search Console"))
 
 print("\n" + ("Todo en orden." if not problems else f"Hay {problems} cosa(s) para corregir (marcadas con ✘)."))
 sys.exit(1 if problems else 0)

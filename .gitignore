@@ -39,5 +39,7 @@ desktop.ini
 
 # ---------------------------------------------------------------- Varios
 *.log
+# Los logs de ejemplo del Mini-SOC SÍ se suben (la portada del perfil los usa)
+!app/soc/samples/*.log
 *.zip
 *.rar

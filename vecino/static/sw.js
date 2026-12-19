@@ -1,6 +1,7 @@
 // Service worker de Che, Vecino. El servidor reemplaza __ROOT__ por el prefijo de la app ("/vecino" o "").
 const ROOT = "__ROOT__";
 const V = "__V__";
+const APP_NAME = "Che, Vecino";
 const VERSION = `cv-${V}`;
 const SHELL = [
   `${ROOT}/`,
@@ -90,5 +91,34 @@ self.addEventListener("sync", (event) => {
       const clients = await self.clients.matchAll({ type: "window" });
       clients.forEach((c) => c.postMessage({ type: "queue-flushed", sent }));
     }
+  })());
+});
+
+// ---------------------------------------------------------------- Avisos push
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : "" }; }
+  event.waitUntil(self.registration.showNotification(d.title || APP_NAME, {
+    body: d.body || "",
+    icon: `${ROOT}/static/icons/icon-192.png`,
+    badge: `${ROOT}/static/icons/badge-96.png`,
+    tag: d.tag || undefined,
+    renotify: Boolean(d.tag),
+    data: { url: d.url || `${ROOT}/` },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data && event.notification.data.url || `${ROOT}/`, self.location.origin).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) {
+      if (w.url.startsWith(self.location.origin + ROOT + "/") && "focus" in w) {
+        if ("navigate" in w) { try { await w.navigate(url); } catch (e) {} }
+        return w.focus();
+      }
+    }
+    return self.clients.openWindow(url);
   })());
 });

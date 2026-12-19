@@ -1,0 +1,10 @@
+{% if PUSH_KEY %}
+<section class="push-box" data-push-box {% if push_keep %}data-push-keep{% endif %} aria-labelledby="push-t">
+  <div>
+    <h2 id="push-t">Que no se te pase la liga</h2>
+    <p>Te avisamos el lunes cuando arranca y el domingo antes del cierre. Dos avisos por semana, nada más.</p>
+    <p class="small" data-push-state hidden></p>
+  </div>
+  <button class="btn sol" type="button" data-push data-on-label="Avisame" data-off-label="Desactivar avisos">Avisame</button>
+</section>
+{% endif %}

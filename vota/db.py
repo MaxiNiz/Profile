@@ -53,7 +53,18 @@ CREATE TABLE IF NOT EXISTS answer_stats (
 );
 CREATE INDEX IF NOT EXISTS idx_plays_code ON plays(code);
 CREATE INDEX IF NOT EXISTS idx_plays_created ON plays(created_at);
+CREATE TABLE IF NOT EXISTS vota_push_subs (
+    endpoint TEXT PRIMARY KEY,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS vota_push_log (
+    key TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL
+);
 """
+PUSH_READY = True   # en Postgres pasa a False si todavía no se creó la tabla de avisos
 
 
 def _now():
@@ -112,6 +123,10 @@ def init_db() -> None:
             row = c.execute("SELECT to_regclass('public.results') AS t").fetchone()
         if not row or not row["t"]:
             raise RuntimeError("Faltan las tablas en Postgres: ejecutá sql/schema.sql en Supabase.")
+        global PUSH_READY
+        with conn() as c:
+            row = c.execute("SELECT to_regclass('public.vota_push_subs') AS t").fetchone()
+        PUSH_READY = bool(row and row["t"])
         return
     if DB_PATH != ":memory:" and os.path.dirname(DB_PATH):
         os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -286,3 +301,34 @@ def ping() -> None:
     """Consulta mínima para el monitor de disponibilidad (y mantiene activa la base)."""
     with conn() as c:
         c.execute("SELECT 1").fetchone()
+
+
+
+# ---------------------------------------------------------------- Avisos push
+
+def save_push(sub: dict) -> None:
+    with conn() as c:
+        c.execute(_sql("""INSERT INTO vota_push_subs (endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?)
+                          ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth"""),
+                  (sub["endpoint"], sub["p256dh"], sub["auth"], _now()))
+
+
+def delete_push(endpoint: str) -> None:
+    with conn() as c:
+        c.execute(_sql("DELETE FROM vota_push_subs WHERE endpoint = ?"), (endpoint,))
+
+
+def all_push(limit: int = 20000) -> list[dict]:
+    if not PUSH_READY:
+        return []
+    with conn() as c:
+        return _rows(c.execute(_sql("SELECT endpoint, p256dh, auth FROM vota_push_subs LIMIT ?"), (limit,)))
+
+
+def push_once(key: str) -> bool:
+    if not PUSH_READY:
+        return False
+    with conn() as c:
+        cur = c.execute(_sql("INSERT INTO vota_push_log (key, created_at) VALUES (?, ?) ON CONFLICT DO NOTHING"),
+                        (key, _now()))
+        return cur.rowcount == 1

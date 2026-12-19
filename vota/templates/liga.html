@@ -33,6 +33,8 @@
   </section>
   {% endif %}
 
+  {% with push_keep=True %}{% include "partials/push_box.html" %}{% endwith %}
+
   <section class="panel" id="ranking-box">
     {% set title = "Tabla de la semana" %}
     {% include "partials/ranking.html" %}

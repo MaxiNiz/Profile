@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{ og_image }}">
 {% endblock %}
+{% block description %}{{ cat.name }}{% if r.address %} en {{ r.address }}{% endif %}{% if r.localidad %}, {{ r.localidad }}{% endif %}: {{ days }} día{{ 's' if days != 1 }} {{ 'hasta el arreglo' if r.status == 'resuelto' else 'sin resolver' }} y {{ r.me_too }} vecino{{ 's' if r.me_too != 1 }} reclamando. {{ (r.description or '')|truncate(90) }}{% endblock %}
 {% block leaflet %}<link rel="stylesheet" href="{{ R }}/static/vendor/leaflet/leaflet.css?v={{ V }}">{% endblock %}
 {% block scripts %}
 <script src="{{ R }}/static/vendor/leaflet/leaflet.js?v={{ V }}" defer></script>
