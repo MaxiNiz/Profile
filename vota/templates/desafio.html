@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Desafío — Votá Informado{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section class="panel">
+    <h1>Desafío con amigos</h1>
+    <p>Creás un desafío de 10 preguntas y lo compartís. Todos responden las mismas: cada acierto suma 100 puntos
+       y hasta 50 más si contestás rápido.</p>
+    <form method="post" action="{{ R }}/desafio/crear" class="field">
+      <label for="alias">Tu alias</label>
+      <input id="alias" name="alias" required minlength="2" maxlength="20" placeholder="Ej: ChaqueñoCurioso" autocomplete="nickname">
+      <span class="small muted">Se ve en el ranking. Mejor no uses tu nombre completo.</span>
+      <button class="btn primary" type="submit">Crear desafío</button>
+    </form>
+  </section>
+  <section class="panel">
+    {% set title = "Ranking de la semana" %}
+    {% include "partials/ranking.html" %}
+  </section>
+</div>
+{% endblock %}

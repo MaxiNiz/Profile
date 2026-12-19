@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Los más reclamados — Che, Vecino{% endblock %}
+{% block content %}
+<h1>Los más reclamados</h1>
+<p>Problemas sin resolver ordenados por cantidad de vecinos que los reclaman.</p>
+<nav class="filters" aria-label="Filtrar por tipo">
+  <a href="{{ R }}/reclamados" {% if not selected %}aria-current="true"{% endif %}>Todos</a>
+  {% for key, c in CATEGORIES.items() %}
+  <a href="{{ R }}/reclamados?tipo={{ key }}" {% if selected == key %}aria-current="true"{% endif %}>{{ c.name }}</a>
+  {% endfor %}
+</nav>
+{% if top %}
+<ul class="list">
+  {% for r in top %}{% include "partials/report_row.html" %}{% endfor %}
+</ul>
+{% else %}
+<p class="empty">No hay reportes abiertos de este tipo. Si ves uno, reportalo.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{# Puente con la Municipalidad: el reclamo oficial y su número, para que todos puedan seguirlo. #}
+<div class="official">
+  {% if r.official_ref %}
+  <p class="official-ok"><strong>Reclamado en la Municipalidad</strong> · N.º {{ r.official_ref }}</p>
+  <p class="small muted">Si tenés novedades del reclamo, contalas en los comentarios.</p>
+  {% elif r.status == 'abierto' %}
+  <h3>¿Ya hiciste el reclamo oficial?</h3>
+  <p class="small">Che, Vecino hace visible el problema, pero el reclamo formal se hace en <a href="{{ official_url }}" target="_blank" rel="noopener">{{ official_name }}</a>, la plataforma de la Municipalidad. Hacelo ahí y anotá el número acá para que todos lo sigan.</p>
+  {% if me %}
+  <form class="official-form" hx-post="{{ R }}/r/{{ r.id }}/reclamo-oficial" hx-target="#official" hx-swap="innerHTML">
+    <label class="sr-only" for="numero">Número de reclamo</label>
+    <input id="numero" name="numero" maxlength="30" required placeholder="N.º de reclamo" autocomplete="off">
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+  {% else %}
+  <p class="small"><a href="{{ R }}/entrar?sig=/r/{{ r.id }}">Entrá</a> para anotar el número.</p>
+  {% endif %}
+  {% endif %}
+</div>

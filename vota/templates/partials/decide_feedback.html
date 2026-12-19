@@ -1,0 +1,8 @@
+<p class="question">{{ item.text }}</p>
+<div class="verdict {{ '' if ok else 'bad' }}" role="status">
+  <strong>{{ "¡Bien! Es " ~ levels[item.level] ~ "." if ok else "No: es " ~ levels[item.level] ~ "." }}</strong>
+  <p>{{ item.why }}</p>
+</div>
+<div class="btn-row">
+  <button class="btn primary block" hx-post="{{ R }}/quien-decide/next" hx-target="#decide" hx-swap="innerHTML">Siguiente</button>
+</div>

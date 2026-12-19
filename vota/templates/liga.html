@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Liga semanal — Votá Informado{% endblock %}
+{% block og %}
+<meta property="og:title" content="Liga semanal de Votá Informado: ¿sabés qué hizo cada gobierno?">
+<meta property="og:description" content="Diez preguntas sobre gobiernos y partidos, las mismas para todos. Ranking de todo el Chaco.">
+<meta property="og:type" content="website">
+{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section id="quiz" class="panel">
+    <p class="live on-light">{{ "Cierra hoy a la medianoche" if days_left == 0 else "Cierra en " ~ days_left ~ (" días" if days_left != 1 else " día") }}</p>
+    <h1>Liga semanal</h1>
+    <p>{{ length }} preguntas sobre qué hizo cada gobierno y de dónde vienen los partidos. Son las mismas para todos
+       hasta el domingo. Sumás 100 puntos por acierto y hasta 50 más si respondés rápido.</p>
+    <p class="small muted">Cuenta solo tu primera partida de la semana: si repetís, jugás de práctica.</p>
+    <form hx-post="{{ R }}/liga/start" hx-target="#quiz" hx-swap="innerHTML" class="field">
+      <label for="alias">Tu alias</label>
+      <input id="alias" name="alias" required minlength="2" maxlength="20" value="{{ alias }}"
+             placeholder="Ej: ChaqueñoCurioso" autocomplete="nickname">
+      <span class="small muted">Se ve en el ranking. Mejor no uses tu nombre completo.</span>
+      <button class="btn sol block" type="submit">Jugar la liga</button>
+    </form>
+  </section>
+
+  {% if champion %}
+  <section class="panel champ">
+    <img src="{{ champ_share.img }}" alt="Tarjeta del campeón de la semana pasada: {{ champion.alias }}, {{ champion.points }} puntos" loading="lazy" width="1200" height="630">
+    <h2>Campeón de la semana pasada: {{ champion.alias }}</h2>
+    <p class="small muted">{{ champion.points }} puntos y {{ champion.correct }}/{{ champion.total }} correctas en la {{ champion.week }}. Cada lunes arranca una liga nueva.</p>
+    {% with share_url=champ_share.share_url, share_text=champ_share.share_text, targets=champ_share.targets, story_url=champ_share.img %}
+    {% include "partials/share_buttons.html" %}
+    {% endwith %}
+  </section>
+  {% endif %}
+
+  <section class="panel" id="ranking-box">
+    {% set title = "Tabla de la semana" %}
+    {% include "partials/ranking.html" %}
+    {% if players %}<p class="small muted after">{{ players }} jugador{{ 'es' if players != 1 }} esta semana.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

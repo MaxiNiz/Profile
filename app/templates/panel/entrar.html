@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container narrow" style="max-width:420px;">
+        <h1 class="h3 mb-3">Panel de visitas</h1>
+        {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+        <form method="post" action="/panel/entrar">
+            <label class="form-label" for="clave">Clave</label>
+            <input class="form-control mb-3" type="password" id="clave" name="clave" autocomplete="current-password" required autofocus>
+            <button class="btn btn-brand w-100" type="submit">Entrar</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

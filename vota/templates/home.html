@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>¿Sabés qué hizo cada gobierno?</h1>
+    <p class="lead">Quién le pagó al FMI y quién le pidió prestado. Quién vetó la Ley de Glaciares y quién la reformó.
+       Quién privatizó YPF y quién la expropió. Jugá, competí con todo el Chaco y llegá a 2027 sabiendo.</p>
+    <div class="btn-row">
+      <a class="btn sol" href="{{ R }}/liga">Jugar la liga de esta semana</a>
+      <a class="btn" href="{{ R }}/desafio">Desafiar a un amigo</a>
+    </div>
+    <div class="stat-line">
+      <div><b>{{ gov_count }}</b>preguntas sobre gobiernos y partidos</div>
+      <div><b>{{ total_questions }}</b>preguntas en total, todas con fuente</div>
+    </div>
+    <p class="countdown" data-countdown="{{ election_date }}">Faltan <b data-days>…</b> días para votar presidente.</p>
+  </div>
+
+  <aside class="board" aria-labelledby="liga-title">
+    <p class="live">Liga en juego · {{ "cierra hoy a la medianoche" if liga_days == 0 else "cierra en " ~ liga_days ~ (" días" if liga_days != 1 else " día") }}</p>
+    <h2 id="liga-title">Liga semanal</h2>
+    <p class="sub">Diez preguntas sobre gobiernos y partidos, las mismas para todos. Cuenta tu primera partida.</p>
+    {% if champion %}<p class="champ-line">Campeón de la semana pasada: <b>{{ champion.alias }}</b> · {{ champion.points }} pts</p>{% endif %}
+    {% if liga_top %}
+    {% set top_pts = liga_top[0].points or 1 %}
+    <ol class="tally-board">
+      {% for r in liga_top %}
+      <li><span class="pos">{{ loop.index }}</span>
+          <span class="who" data-w="{{ (r.points * 100 / top_pts)|round|int }}"><i></i><span>{{ r.alias }}</span></span>
+          <span class="pts">{{ r.points }}</span></li>
+      {% endfor %}
+    </ol>
+    <p class="sub after">{{ liga_players }} jugador{{ 'es' if liga_players != 1 }} esta semana.</p>
+    {% else %}
+    <p class="board-empty">Nadie jugó todavía esta semana. El primero que juegue queda arriba del tablero.</p>
+    {% endif %}
+    <a class="btn sol block" href="{{ R }}/liga">Jugar la liga</a>
+  </aside>
+</section>
+
+<section class="band">
+  <h2>Elegí cómo jugar</h2>
+  <ul class="menu">
+    <li><a class="feat" href="{{ R }}/liga"><h3>Liga semanal</h3><p>Cada lunes, diez preguntas nuevas sobre qué hizo cada gobierno. Ranking de todo el Chaco.</p></a></li>
+    <li><a href="{{ R }}/desafio"><h3>Desafío con amigos</h3><p>Creá un desafío, mandalo al grupo y comparen puntajes con las mismas preguntas.</p></a></li>
+    <li><a href="{{ R }}/trivia"><h3>Trivia por tema</h3><p>Gobiernos y partidos, historia, instituciones, Chaco, elecciones 2027 y pensamiento crítico.</p></a></li>
+    <li><a href="{{ R }}/pregunta-del-dia"><h3>Pregunta del día</h3><p>Una por día. Sumá días seguidos y no cortes la racha.</p></a></li>
+    <li><a href="{{ R }}/quien-decide"><h3>¿Quién decide?</h3><p>¿La basura es del municipio, la provincia o la Nación? Aprendé a quién reclamarle cada cosa.</p></a></li>
+    <li><a class="feat" href="{{ R }}/app" data-app-download><h3>Descargá la app</h3><p>Votá Informado en tu pantalla de inicio: liga y pregunta del día a un toque. Gratis y sin tienda.</p></a></li>
+    <li><a href="{{ R }}/glosario"><h3>Glosario</h3><p>Balotaje, coparticipación, DNU, veto: las palabras de las noticias, explicadas simple.</p></a></li>
+  </ul>
+</section>
+
+<section class="band">
+  <h2>Un día cualquiera, decidido por la política</h2>
+  <ol class="day">
+    <li><time>7:00</time><p><strong>Te bañás</strong>El agua potable la presta SAMEEP, una empresa de la provincia.</p><span class="level provincia">Provincia</span></li>
+    <li><time>7:30</time><p><strong>Tomás el colectivo</strong>La tarifa urbana pasa por el Concejo Deliberante.</p><span class="level municipio">Municipio</span></li>
+    <li><time>8:00</time><p><strong>Llevás a tu hijo a la escuela</strong>Docentes y edificios escolares dependen de la provincia.</p><span class="level provincia">Provincia</span></li>
+    <li><time>13:00</time><p><strong>Comprás en el súper</strong>El IVA y el valor del peso se deciden en la Nación.</p><span class="level nacion">Nación</span></li>
+    <li><time>20:00</time><p><strong>Llueve fuerte</strong>Desagües y limpieza de canales son tarea del municipio.</p><span class="level municipio">Municipio</span></li>
+  </ol>
+</section>
+{% endblock %}

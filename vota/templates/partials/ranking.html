@@ -1,0 +1,10 @@
+<h2>{{ title or "Ranking" }}</h2>
+{% if ranking %}
+<ol class="ranking">
+  {% for r in ranking %}
+  <li><span class="pos">{{ loop.index }}</span><span>{{ r.alias }}</span><span class="pts">{{ r.points }} pts</span></li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="muted">Todavía no jugó nadie. Jugá primero y quedás arriba.</p>
+{% endif %}

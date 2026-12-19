@@ -1,0 +1,34 @@
+{% if comments %}
+<ol class="comment-list">
+  {% for c in comments %}
+  <li>
+    <span class="avatar" aria-hidden="true">{{ c.username[0]|upper }}</span>
+    <div class="c-body">
+      <p class="c-meta"><strong>@{{ c.username }}</strong><span class="muted small"><span class="sep">·</span>{{ ago(c.created_at) }}</span></p>
+      <p>{{ c.body }}</p>
+      {% if me and me.id != c.user_id %}
+      <form hx-post="{{ R }}/c/{{ c.id }}/denunciar" hx-swap="outerHTML" hx-confirm="¿Denunciar este comentario por ofensivo o por mostrar datos personales?">
+        <button class="linkish small" type="submit">Denunciar</button>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="muted">Todavía nadie comentó. ¿Hace cuánto está así? ¿Ya reclamaste? Contalo.</p>
+{% endif %}
+
+{% if me %}
+<form class="comment-form" hx-post="{{ R }}/r/{{ r.id }}/comentar" hx-target="#comments-box" hx-swap="innerHTML">
+  <label class="sr-only" for="texto">Tu comentario</label>
+  <textarea id="texto" name="texto" maxlength="500" required placeholder="Escribí un comentario como @{{ me.username }}"></textarea>
+  {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+  <div class="comment-actions">
+    <span class="small muted">Sin insultos ni datos personales.</span>
+    <button class="btn dark" type="submit" hx-disabled-elt="this">Comentar</button>
+  </div>
+</form>
+{% else %}
+<p class="login-hint"><a href="{{ R }}/entrar?sig=/r/{{ r.id }}">Entrá</a> o <a href="{{ R }}/registrarme?sig=/r/{{ r.id }}">creá una cuenta</a> para comentar. Solo te pedimos un apodo y una contraseña.</p>
+{% endif %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Reportar un problema — Che, Vecino{% endblock %}
+{% block leaflet %}<link rel="stylesheet" href="{{ R }}/static/vendor/leaflet/leaflet.css?v={{ V }}">{% endblock %}
+{% block scripts %}
+<script src="{{ R }}/static/vendor/leaflet/leaflet.js?v={{ V }}" defer></script>
+<script src="{{ R }}/static/js/report.js?v={{ V }}" defer></script>
+<script src="{{ R }}/static/js/geosearch.js?v={{ V }}" defer></script>
+{% endblock %}
+{% block fab %}{% endblock %}
+{% block content %}
+<h1>Reportar un problema</h1>
+<p class="muted">Funciona en {{ zone }}. {% if me %}Tu reporte va a salir como @{{ me.username }} y te avisamos cuando lo comenten.{% else %}No hace falta cuenta. Si <a href="{{ R }}/entrar?sig=/reportar">entrás</a>, sale con tu apodo y te avisamos cuando lo comenten.{% endif %}</p>
+
+<form id="report-form" data-config='{{ map_cfg }}' novalidate>
+  <div id="dups" class="dups" hidden aria-live="polite"></div>
+
+  <div class="step">
+    <div class="step-title"><span class="step-n">1</span><h2>Sacale una foto</h2></div>
+    <label class="photo-drop hero-drop" id="photo-drop">
+      <input type="file" name="photo" accept="image/*" capture="environment" id="photo-input">
+      <span>Tocá para sacar o elegir una foto</span>
+      <span class="small muted">La foto es lo que más convence: un bache con foto junta muchos más reclamos. Le borramos la ubicación y los datos del celular.</span>
+    </label>
+    <img id="photo-preview" class="photo-preview" alt="Vista previa de la foto" hidden>
+    <button type="button" class="linkish" id="photo-remove" hidden>Quitar foto</button>
+  </div>
+
+  <fieldset class="step" id="step-cat">
+    <legend class="step-title"><span class="step-n">2</span><h2>¿Qué es?</h2></legend>
+    <div class="cats">
+      {% for key, c in CATEGORIES.items() %}
+      <label class="cat-opt"><input type="radio" name="category" value="{{ key }}" required>
+        <span>{{ ico(key) }}{{ c.name }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="step">
+    <div class="step-title"><span class="step-n">3</span><h2>¿Dónde es?</h2></div>
+    <div class="geo-search" data-geosearch="pickmap" data-fill="address">
+      <label class="sr-only" for="geo-pickmap">Buscar una dirección</label>
+      <input id="geo-pickmap" type="search" placeholder="Escribí la dirección: Sarmiento 1200, French y Pellegrini…" role="combobox" aria-autocomplete="list" autocomplete="off" enterkeyhint="search">
+      <ul class="geo-results" hidden></ul>
+    </div>
+    <p class="small muted">Buscá la dirección o mové el mapa hasta que el pin amarillo quede justo sobre el problema.</p>
+    <div class="pick-map">
+      <div id="pickmap"></div>
+      <div class="center-pin" aria-hidden="true"><div class="pin"><span></span></div></div>
+    </div>
+    <div class="btn-row"><button type="button" class="btn" id="locate">Usar mi ubicación</button></div>
+    <div class="field">
+      <label for="address">Calle y altura, o una referencia (opcional)</label>
+      <input id="address" name="address" maxlength="80" placeholder="Ej: Av. Sarmiento al 1200, frente a la escuela" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title"><span class="step-n">4</span><h2>Algo más (opcional)</h2></div>
+    <div class="field">
+      <label for="description">Contá lo que haga falta</label>
+      <textarea id="description" name="description" maxlength="280" placeholder="Ej: Hace dos semanas que está así y ya se cayeron dos motos."></textarea>
+      <span class="small muted">No pongas nombres, teléfonos ni datos de otras personas.</span>
+    </div>
+  </div>
+
+  <p class="form-error" id="form-error" role="alert" hidden></p>
+  <button class="btn vial block" type="submit" id="submit">Enviar reporte</button>
+  <p class="small muted">Al enviar aceptás que la foto y la ubicación del problema se publiquen en el mapa. <a href="{{ R }}/privacidad">Cómo cuidamos tus datos</a>.</p>
+</form>
+{% endblock %}

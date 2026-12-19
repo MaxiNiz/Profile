@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Pregunta del día — Votá Informado{% endblock %}
+{% block content %}
+<section id="quiz" class="panel narrow">
+  <h1>Pregunta del día</h1>
+  <p>Una pregunta por día. Mañana hay otra: volvé y sumá días seguidos.</p>
+  <p><span class="streak" data-streak hidden>Tu racha: <b>0</b> días</span></p>
+  <button class="btn primary block" hx-post="{{ R }}/pregunta-del-dia/start" hx-target="#quiz" hx-swap="innerHTML">Ver la pregunta de hoy</button>
+</section>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ cat.name }}: {{ days }} día{{ 's' if days != 1 }} {{ 'hasta el arreglo' if r.status == 'resuelto' else 'sin resolver' }} — Che, Vecino{% endblock %}
+{% block og %}
+<meta property="og:title" content="{{ share_text }}">
+<meta property="og:description" content="{{ r.me_too }} vecino{{ 's' if r.me_too != 1 }} lo reclama{{ 'n' if r.me_too != 1 }}. Sumá tu reclamo en Che, Vecino.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Che, Vecino">
+<meta property="og:url" content="{{ share_url }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ og_image }}">
+{% endblock %}
+{% block leaflet %}<link rel="stylesheet" href="{{ R }}/static/vendor/leaflet/leaflet.css?v={{ V }}">{% endblock %}
+{% block scripts %}
+<script src="{{ R }}/static/vendor/leaflet/leaflet.js?v={{ V }}" defer></script>
+<script src="{{ R }}/static/js/mini-map.js?v={{ V }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="report-grid">
+  <div>
+    <div class="report-hero {{ 'no-photo c-' ~ r.category if not r.photo_key }}">
+      {% if r.photo_key %}
+      <img class="report-photo" src="{{ photo_url(r.photo_key) }}" alt="Foto del reporte: {{ cat.name|lower }}{% if r.address %} en {{ r.address }}{% endif %}">
+      {% else %}
+      <span class="no-photo-name">{{ cat.name }}</span>
+      {% endif %}
+      {% if r.photo_author %}<span class="photo-credit">Foto: @{{ r.photo_author }}</span>{% endif %}
+      {% if r.status == 'resuelto' %}
+      <span class="plate big ok"><b>✓</b><small>resuelto en {{ days }} día{{ 's' if days != 1 }}</small></span>
+      {% else %}
+      <span class="plate big">{% if days == 0 %}<b>Hoy</b><small>reportado</small>{% else %}<b>{{ days }}</b><small>día{{ 's' if days != 1 }} sin resolver</small>{% endif %}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <p class="byline">{{ ico(r.category) }}{{ '@' ~ r.author if r.author else 'Un vecino' }}<span class="sep">·</span>{{ ago(r.created_at) }}</p>
+    <h1>{{ cat.name }}{% if r.address %}<span class="where-h">{{ r.address }}</span>{% endif %}</h1>
+    {% if r.description %}<p class="report-text">{{ r.description }}</p>{% endif %}
+    {% if r.source_url %}<p class="source-line">Fuente: <a href="{{ r.source_url }}" target="_blank" rel="noopener nofollow">{{ r.source_name }}</a>. Cargado por Che, Vecino a partir de una nota periodística; la ubicación es aproximada.</p>{% endif %}
+    <p class="people-line"><b>{{ r.me_too }}</b> vecino{{ 's' if r.me_too != 1 }} lo reclama{{ 'n' if r.me_too != 1 }}<span class="sep">·</span>reportado el {{ r.created_at.strftime('%d/%m/%Y') }}</p>
+    {% if r.category == 'anegada' and r.status == 'abierto' %}
+    <p class="small muted">Las calles anegadas dejan de verse en el mapa si nadie las confirma en 48 horas.</p>
+    {% endif %}
+
+    {% if cumple %}
+    <section class="cumple">
+      <img src="{{ cumple_url }}" alt="Tarjeta de cumpleaños: {{ cumple }} días sin arreglo" loading="lazy">
+      <div>
+        <h3>Este reclamo cumple {{ cumple }} días sin arreglo</h3>
+        <p class="small">Compartí la tarjeta: los cumpleaños son lo que más circula en los grupos del barrio y llegan a los medios.</p>
+        <div class="share-row">
+          <button class="sh sh-wa" type="button" data-share hidden data-url="{{ share_url }}" data-text="{{ cumple_text }}" data-image="{{ cumple_url }}">Compartir tarjeta</button>
+          <a class="sh sh-wa" href="{{ cumple_wa }}" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="sh sh-ig" href="{{ cumple_url }}" download="cumple-che-vecino.png">Descargar para Instagram</a>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <div id="actions">{% include "partials/actions.html" %}</div>
+
+    <div id="official">{% include "partials/official.html" %}</div>
+
+    {% if not r.photo_key and r.status == 'abierto' %}
+    <section class="add-photo">
+      <h3>¿Pasás por ahí? Sumale una foto</h3>
+      <p class="small">Un reclamo con foto junta muchos más vecinos. Que no se vean caras ni patentes.</p>
+      {% if me %}
+      <form method="post" action="{{ R }}/r/{{ r.id }}/foto" enctype="multipart/form-data" class="add-photo-form">
+        <label class="btn vial">
+          <input type="file" name="photo" accept="image/*" capture="environment" required data-autosubmit>
+          Sacar o elegir foto
+        </label>
+      </form>
+      {% else %}
+      <p class="small"><a href="{{ R }}/entrar?sig=/r/{{ r.id }}">Entrá</a> o <a href="{{ R }}/registrarme?sig=/r/{{ r.id }}">creá una cuenta</a> para sumar la foto.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <div class="mini-map" id="minimap" data-config='{{ map_cfg }}' role="img" aria-label="Ubicación del reporte en el mapa"></div>
+
+    <section class="comments" id="comentarios" aria-labelledby="c-title">
+      <h2 id="c-title">Comentarios</h2>
+      <div id="comments-box">{% include "partials/comments.html" %}</div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+<div class="result-top">
+  <div>
+    <p class="muted tight">{{ "Tu resultado en la liga" if mode == "liga" else "Tu resultado" }}</p>
+    <p class="score">{{ correct }}/{{ total }}</p>
+    {% if mode in ("desafio", "liga") %}<p class="points">{{ points }} puntos</p>{% endif %}
+  </div>
+  <span class="sello">{{ level }}</span>
+</div>
+<div class="tally" aria-label="{{ correct }} aciertos de {{ total }}">
+  {% for i in range(total) %}<span class="{{ 'ok' if i < correct else '' }}"></span>{% endfor %}
+</div>
+
+{% if mode == "liga" %}
+  {% if practice %}
+  <p class="practice">Esta fue una partida de práctica: en la liga cuenta tu primera partida de la semana. El lunes hay preguntas nuevas.</p>
+  {% elif position %}
+  <p class="position">Quedaste <b>{{ position }}.º</b> en la tabla de esta semana. Compartilo y retá a tus amigos a superarte.</p>
+  {% endif %}
+{% elif mode == "diaria" %}
+  <p data-streak-mark data-correct="{{ 1 if correct else 0 }}"><span class="streak" data-streak hidden>Racha: <b>1</b> día</span></p>
+{% endif %}
+
+<div class="share">
+  <h3>Compartí tu resultado</h3>
+  <img class="share-preview" src="{{ R }}/r/{{ result_id }}/og.png" alt="Imagen de tu resultado: {{ correct }} de {{ total }}, {{ level }}" loading="lazy">
+  {% include "partials/share_buttons.html" %}
+</div>
+
+{% if ranking is not none %}
+<div id="ranking-box" hx-swap-oob="innerHTML">
+  {% set title = "Tabla de la semana" if mode == "liga" else "Ranking del desafío" %}
+  {% include "partials/ranking.html" %}
+</div>
+{% endif %}
+
+<div class="btn-row">
+  {% if mode == "desafio" %}
+    <a class="btn" href="{{ R }}/d/{{ code }}">Volver al desafío</a>
+    <a class="btn primary" href="{{ R }}/desafio">Crear mi propio desafío</a>
+  {% elif mode == "liga" %}
+    <a class="btn" href="{{ R }}/trivia">Practicar por tema</a>
+    <a class="btn primary" href="{{ R }}/desafio">Desafiar a un amigo</a>
+  {% elif mode == "diaria" %}
+    <a class="btn sol" href="{{ R }}/liga">Jugar la liga semanal</a>
+    <a class="btn" href="{{ R }}/trivia">Jugar la trivia completa</a>
+  {% else %}
+    <a class="btn" href="{{ R }}/trivia">Elegir otro tema</a>
+    <a class="btn sol" href="{{ R }}/liga">Jugar la liga semanal</a>
+  {% endif %}
+</div>

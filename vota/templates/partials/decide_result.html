@@ -1,0 +1,26 @@
+<div class="result-top">
+  <div>
+    <p class="muted">Tu resultado</p>
+    <p class="score">{{ correct }}/{{ total }}</p>
+  </div>
+  <span class="sello">{{ level }}</span>
+</div>
+<div class="tally" aria-label="{{ correct }} aciertos de {{ total }}">
+  {% for i in range(total) %}<span class="{{ 'ok' if i < correct else '' }}"></span>{% endfor %}
+</div>
+<p class="lead">
+  {% if correct == total %}Sabés exactamente a quién reclamarle cada cosa.
+  {% elif correct >= total * 0.6 %}Bastante bien. Ojo con los temas que se cruzan entre niveles.
+  {% else %}Es común confundirse: ahora ya sabés a quién reclamarle.{% endif %}
+</p>
+
+<div class="share">
+  <h3>Compartí tu resultado</h3>
+  <img class="share-preview" src="{{ R }}/r/{{ result_id }}/og.png" alt="Imagen de tu resultado: {{ correct }} de {{ total }}" loading="lazy">
+  {% include "partials/share_buttons.html" %}
+</div>
+
+<div class="btn-row">
+  <button class="btn" hx-post="{{ R }}/quien-decide/start" hx-target="#decide" hx-swap="innerHTML">Jugar de nuevo</button>
+  <a class="btn primary" href="{{ R }}/trivia">Ir a la trivia</a>
+</div>

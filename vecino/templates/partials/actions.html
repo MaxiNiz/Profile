@@ -1,0 +1,43 @@
+{# Botones de participación. Se reemplaza entero por HTMX después de cada voto. #}
+<div class="actions">
+  {% if r.status == 'abierto' %}
+    {% if 'metoo' in kinds %}
+    <button class="btn vial block metoo done" type="button" disabled>Ya sumaste tu reclamo ({{ r.me_too }})</button>
+    {% else %}
+    <button class="btn vial block metoo" type="button" hx-post="{{ R }}/r/{{ r.id }}/metoo" hx-target="#actions"
+            hx-disabled-elt="this">A mí también me pasa</button>
+    {% endif %}
+
+    {% if 'resolved' in kinds %}
+    <p class="note">Gracias por avisar que lo arreglaron. Con {{ threshold }} confirmaciones pasa a "resuelto"
+       ({{ r.resolve_votes }} de {{ threshold }}).</p>
+    {% else %}
+    <button class="btn block" type="button" hx-post="{{ R }}/r/{{ r.id }}/arreglado" hx-target="#actions"
+            hx-disabled-elt="this">¿Ya lo arreglaron? Avisanos</button>
+    {% if r.resolve_votes %}<p class="progress-fix">{{ r.resolve_votes }} de {{ threshold }} vecinos dicen que ya está arreglado.</p>{% endif %}
+    {% endif %}
+  {% else %}
+    <p class="note ok"><strong>¡Lo arreglaron!</strong> Reclamar sirve: si ves otro problema en el barrio, reportalo.</p>
+  {% endif %}
+</div>
+
+<div class="share">
+  <h3>{{ 'Contalo' if r.status == 'resuelto' else 'Sumá más vecinos al reclamo' }}</h3>
+  <button class="btn dark block" type="button" data-share hidden
+          data-url="{{ share_url }}" data-text="{{ share_text }}" data-image="{{ card_url }}">Compartir</button>
+  <div class="share-row" role="group" aria-label="Compartir en">
+    <a class="sh sh-wa" href="{{ wa_url }}" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="sh sh-fb" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" target="_blank" rel="noopener">Facebook</a>
+    <a class="sh sh-x" href="https://x.com/intent/tweet?text={{ share_text|urlencode }}&url={{ share_url|urlencode }}" target="_blank" rel="noopener">X</a>
+    <button class="sh sh-link" type="button" data-copy="{{ share_url }}">Copiar link</button>
+  </div>
+</div>
+
+{% if 'flag' not in kinds %}
+<form class="flag-form" hx-post="{{ R }}/r/{{ r.id }}/denunciar" hx-target="#actions"
+      hx-confirm="¿Denunciar este reporte? Usalo si es falso, ofensivo o muestra caras o patentes.">
+  <button class="linkish" type="submit">Denunciar este reporte</button>
+</form>
+{% else %}
+<p class="small muted flag-form">Recibimos tu denuncia. Lo vamos a revisar.</p>
+{% endif %}

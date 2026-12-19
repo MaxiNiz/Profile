@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Elecciones 2027 · Votá Informado{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Elecciones 2027 en el Chaco</h1>
+  <p class="countdown" data-countdown="{{ election_date }}">Faltan <b data-days>…</b> días para la elección presidencial del 24 de octubre de 2027.</p>
+  <h2>Dos elecciones distintas</h2>
+  <p>La Constitución del Chaco (art. 90, inc. 7) obliga a votar los cargos provinciales y municipales en una
+     fecha separada de la presidencial. Vas a votar al menos dos veces en 2027.</p>
+  <table class="table">
+    <thead><tr><th>Elección</th><th>Qué se elige</th><th>Fecha</th></tr></thead>
+    <tbody>
+      <tr><td>Provincial y municipal</td><td>Gobernador y vice, diputados provinciales, intendentes y concejales</td><td>A confirmar por decreto</td></tr>
+      <tr><td>Nacional</td><td>Presidente y vice, diputados y senadores nacionales</td><td>24 de octubre de 2027</td></tr>
+    </tbody>
+  </table>
+  <h2>Reglas que cambian</h2>
+  <ul>
+    <li><strong>Sin PASO provinciales:</strong> la Legislatura las suspendió por un año, así que en 2027 se vota sin primarias en la provincia.</li>
+    <li><strong>Boleta Única de Papel:</strong> en las elecciones nacionales se vota con una sola boleta que entrega la autoridad de mesa.</li>
+    <li><strong>Voto joven:</strong> desde los 16 años podés votar; es optativo hasta los 17 y obligatorio de 18 a 70.</li>
+  </ul>
+  <h2>Antes de votar, preguntá</h2>
+  <ol>
+    <li>¿Cuánto cuesta esta propuesta y de dónde sale la plata?</li>
+    <li>¿En cuánto tiempo se cumple y cómo se mide?</li>
+    <li>¿Le corresponde a ese cargo? Un intendente no puede bajar el IVA.</li>
+  </ol>
+  <a class="btn primary" href="{{ R }}/trivia">Probá la trivia de Elecciones 2027</a>
+</section>
+{% endblock %}

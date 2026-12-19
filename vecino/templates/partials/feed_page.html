@@ -1,0 +1,17 @@
+{% for r in items %}{% include "partials/card.html" %}{% endfor %}
+{% if items|length >= 10 %}
+<div class="more" id="more-{{ offset }}">
+  <button class="btn block" type="button" hx-get="{{ R }}/feed?ver={{ tab }}&desde={{ offset + 10 }}"
+          hx-target="#more-{{ offset }}" hx-swap="outerHTML" hx-disabled-elt="this">Ver más</button>
+</div>
+{% elif not items and offset == 0 and not (tab == "cerca") %}
+<div class="empty">
+  <p>Todavía no hay reportes acá. Sacale una foto al primer bache de tu cuadra y empezá vos.</p>
+  <a class="btn vial" href="{{ R }}/reportar">Reportar un problema</a>
+</div>
+{% elif not items and offset == 0 and tab == "cerca" and me and me.zone_lat is not none %}
+<div class="empty">
+  <p>No hay reportes abiertos en tu zona. ¿Ves algo que haya que arreglar? Reportalo y sumá a tus vecinos.</p>
+  <a class="btn vial" href="{{ R }}/reportar">Reportar un problema</a>
+</div>
+{% endif %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Crear cuenta' if mode == 'registrarme' else 'Entrar' }} — Che, Vecino{% endblock %}
+{% block content %}
+<div class="auth">
+  <h1>{{ 'Creá tu cuenta' if mode == 'registrarme' else 'Entrá a Che, Vecino' }}</h1>
+  <p class="muted">{{ 'Con un apodo y una contraseña. No pedimos mail ni teléfono.' if mode == 'registrarme' else 'Con tu apodo y tu contraseña.' }}</p>
+
+  <form method="post" action="{{ R }}/{{ mode }}" class="auth-form">
+    <input type="hidden" name="sig" value="{{ nxt }}">
+    <div class="field">
+      <label for="apodo">Apodo</label>
+      <input id="apodo" name="apodo" required minlength="3" maxlength="20" value="{{ apodo or '' }}"
+             autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ej: vecina_villa_prosperidad">
+      {% if mode == 'registrarme' %}<span class="small muted">Se ve en tus reportes y comentarios. Mejor que no sea tu nombre completo.</span>{% endif %}
+    </div>
+    <div class="field">
+      <label for="clave">Contraseña</label>
+      <input id="clave" name="clave" type="password" required minlength="{{ 8 if mode == 'registrarme' else 1 }}" maxlength="128"
+             autocomplete="{{ 'new-password' if mode == 'registrarme' else 'current-password' }}">
+      {% if mode == 'registrarme' %}<span class="small muted">Al menos 8 caracteres. Como no pedimos mail, guardala bien: no se puede recuperar.</span>{% endif %}
+    </div>
+    {% if mode == 'registrarme' %}
+    <label class="check"><input type="checkbox" name="acepto" value="1" required>
+      <span>Acepto las reglas: sin insultos, sin datos personales de nadie y sin propaganda. Los comentarios que no las cumplan se ocultan.</span></label>
+    {% endif %}
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <button class="btn vial block" type="submit">{{ 'Crear cuenta' if mode == 'registrarme' else 'Entrar' }}</button>
+  </form>
+
+  {% if mode == 'registrarme' %}
+  <p>¿Ya tenés cuenta? <a href="{{ R }}/entrar?sig={{ nxt }}">Entrá</a>.</p>
+  {% else %}
+  <p>¿Primera vez? <a href="{{ R }}/registrarme?sig={{ nxt }}">Creá tu cuenta</a>. Para mirar, sumar tu reclamo y reportar no hace falta.</p>
+  {% endif %}
+</div>
+{% endblock %}

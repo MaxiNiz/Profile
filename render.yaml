@@ -1,0 +1,49 @@
+# Deploy en Render (render.com): New + > Blueprint > elegir este repositorio.
+# Un solo servicio sirve las tres apps: perfil (/), Votá Informado (/vota) y Che Vecino (/vecino).
+# Las variables marcadas con sync: false se cargan a mano en el panel (no van al repo).
+services:
+  - type: web
+    name: maxiniz-portfolio
+    runtime: python
+    plan: starter   # instancia paga más chica: no se duerme ni tiene límite de horas
+    buildCommand: pip install -r requirements.txt
+    # --proxy-headers: para que las apps sepan que el pedido llegó por HTTPS. La IP del visitante para los
+    # límites de uso NO sale de X-Forwarded-For (se puede falsificar) sino de True-Client-IP (Cloudflare).
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENV
+        value: prod
+      # ---------- Perfil
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY        # clave SECRETA (sb_secret_...)
+        sync: false
+      - key: TMDB_READ_TOKEN
+        sync: false
+      - key: ABUSEIPDB_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+      - key: PANEL_CLAVE
+        sync: false
+      # ---------- Votá Informado (/vota)
+      - key: VOTA_DATABASE_URL   # Supabase > Connect > Session pooler
+        sync: false
+      - key: VOTA_SECRET_KEY
+        generateValue: true
+      # ---------- Che Vecino (/vecino)
+      - key: VECINO_DATABASE_URL # Supabase > Connect > Session pooler
+        sync: false
+      - key: VECINO_SUPABASE_URL # https://<ref>.supabase.co
+        sync: false
+      - key: VECINO_SUPABASE_KEY # clave SECRETA (sb_secret_...), solo para subir y borrar fotos
+        sync: false
+      - key: VECINO_SECRET_KEY
+        generateValue: true
+      - key: VECINO_ADMIN_KEY    # clave del panel de moderación /vecino/admin (16+ caracteres)
+        sync: false

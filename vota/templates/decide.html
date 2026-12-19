@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}¿Quién decide? — Votá Informado{% endblock %}
+{% block content %}
+<section id="decide" class="panel narrow">
+  <h1>¿Quién decide?</h1>
+  <p>Te mostramos un tema de todos los días y elegís quién se ocupa: el municipio, la provincia o la Nación.
+     Así sabés a quién reclamarle y qué votás en cada elección.</p>
+  <button class="btn primary block" hx-post="{{ R }}/quien-decide/start" hx-target="#decide" hx-swap="innerHTML">Empezar</button>
+</section>
+{% endblock %}

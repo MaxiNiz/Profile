@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Votá Informado — Chaco 2027{% endblock %}</title>
+  <meta name="description" content="Trivias, desafíos y datos para entender la política y llegar informado a las elecciones 2027 en el Chaco.">
+  <meta name="theme-color" content="#0F2340">
+  {% block og %}
+  <meta property="og:title" content="Votá Informado: ¿sabés qué hizo cada gobierno?">
+  <meta property="og:description" content="Liga semanal, desafíos con amigos y trivia de gobiernos y partidos, con fuentes.">
+  <meta property="og:type" content="website">
+  {% endblock %}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <link rel="manifest" href="{{ R }}/manifest.webmanifest">
+  <link rel="icon" href="{{ R }}/static/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="{{ R }}/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Votá Informado">
+  <link rel="preload" href="{{ R }}/static/fonts/BricolageGrotesque_800ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ R }}/static/style.css?v={{ V }}">
+  <script src="{{ R }}/static/htmx.min.js?v={{ V }}" defer></script>
+  <script src="{{ R }}/static/app.js?v={{ V }}" defer></script>
+  <script src="{{ R }}/static/install.js?v={{ V }}" defer data-root="{{ R }}" data-name="Votá Informado"
+          data-icon="{{ R }}/static/icons/icon-192.png" data-qr="{{ R }}/app/qr.svg" data-sw="{{ R }}/sw.js" data-delay="10"></script>
+</head>
+<body>
+  {% set path = request.url.path[R|length:] %}
+  <header class="top">
+    <div class="top-inner">
+      <a href="{{ R }}/" class="brand" aria-label="Votá Informado, inicio"><span class="brand-box" aria-hidden="true"></span>Votá Informado</a>
+      <nav class="nav" aria-label="Secciones">
+        <a class="nav-liga" href="{{ R }}/liga" {% if path.startswith('/liga') %}aria-current="page"{% endif %}>Liga semanal</a>
+        <a href="{{ R }}/trivia" {% if path.startswith('/trivia') %}aria-current="page"{% endif %}>Trivia</a>
+        <a href="{{ R }}/desafio" {% if path.startswith('/desafio') or path.startswith('/d/') %}aria-current="page"{% endif %}>Desafío</a>
+        <a href="{{ R }}/quien-decide" {% if path.startswith('/quien-decide') %}aria-current="page"{% endif %}>¿Quién decide?</a>
+        <a href="{{ R }}/pregunta-del-dia" {% if path.startswith('/pregunta') %}aria-current="page"{% endif %}>Pregunta del día</a>
+        <a href="{{ R }}/elecciones-2027" {% if path.startswith('/elecciones') %}aria-current="page"{% endif %}>2027</a>
+        <a href="{{ R }}/glosario" {% if path.startswith('/glosario') %}aria-current="page"{% endif %}>Glosario</a>
+      </nav>
+      <a class="nav-app" href="{{ R }}/app" data-app-download>Descargar app</a>
+    </div>
+  </header>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    Contenido educativo, con fuentes y sin bandera partidaria: cada gobierno aparece con lo que hizo, guste o no. No guardamos datos personales: en la liga y los desafíos solo usamos el alias que elegís.
+      {% include "partials/dev_mark.html" %}
+  </footer>
+</body>
+</html>

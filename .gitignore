@@ -1,2 +1,43 @@
+# ---------------------------------------------------------------- Secretos (NUNCA a GitHub)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# ---------------------------------------------------------------- Datos locales
+# Solo la carpeta data/ de la RAÍZ (bases SQLite y fotos de prueba).
+# OJO: vota/data/ y vecino/data/ SÍ se suben: tienen las preguntas y los reclamos iniciales.
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ---------------------------------------------------------------- Python
 venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------- Editores y sistema
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------- Varios
+*.log
+*.zip
+*.rar

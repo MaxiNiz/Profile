@@ -1,0 +1,15 @@
+<div class="q-head">
+  <span>Pregunta {{ number }} de {{ total }}</span>
+  {% if mode in ("desafio", "liga") %}<span class="hud"><b>{{ points }}</b> pts</span>{% else %}<span class="cat-tag">{{ categories[q.category] }}</span>{% endif %}
+</div>
+<div class="meter" aria-hidden="true">{% for i in range(total) %}<span class="{{ 'done' if i < number - 1 else ('now' if i == number - 1 else '') }}"></span>{% endfor %}</div>
+{% if mode in ("desafio", "liga") and number == 1 %}<p class="hint">Respondé rápido: hasta 50 puntos extra por velocidad.</p>{% endif %}
+<p class="question">{% if q.type == "vf" %}¿Verdadero o falso? {% endif %}{{ q.text }}</p>
+<div class="opts {{ 'vf' if q.type == 'vf' else '' }}">
+  {% for idx in order %}
+  <button class="opt" hx-post="{{ R }}/quiz/answer" hx-vals='{"option": {{ idx }}}'
+          hx-target="#quiz" hx-swap="innerHTML" hx-disabled-elt=".opt">
+    {% if q.type != "vf" %}<span class="box" aria-hidden="true"></span>{% endif %}<span class="txt">{{ q.options[idx] }}</span>
+  </button>
+  {% endfor %}
+</div>

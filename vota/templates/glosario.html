@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Glosario · Votá Informado{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Glosario político</h1>
+  <input class="search" type="search" placeholder="Buscar una palabra…" data-filter=".term" aria-label="Buscar">
+  <div class="terms">
+    {% for word, meaning in terms %}
+    <details class="term" data-text="{{ (word ~ ' ' ~ meaning)|lower }}">
+      <summary>{{ word }}</summary>
+      <p>{{ meaning }}</p>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

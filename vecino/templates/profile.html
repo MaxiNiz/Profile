@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}@{{ me.username }} — Che, Vecino{% endblock %}
+{% block leaflet %}<link rel="stylesheet" href="{{ R }}/static/vendor/leaflet/leaflet.css?v={{ V }}">{% endblock %}
+{% block scripts %}
+<script src="{{ R }}/static/vendor/leaflet/leaflet.js?v={{ V }}" defer></script>
+<script src="{{ R }}/static/js/zone.js?v={{ V }}" defer></script>
+<script src="{{ R }}/static/js/geosearch.js?v={{ V }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="profile">
+  <div class="profile-head">
+    <span class="avatar big" aria-hidden="true">{{ me.username[0]|upper }}</span>
+    <div>
+      <h1>@{{ me.username }}</h1>
+      <p class="muted">{{ mine|length }} reporte{{ "s" if mine|length != 1 }}<span class="sep">·</span>en Che, Vecino desde {{ me.created_at.strftime('%m/%Y') }}</p>
+    </div>
+  </div>
+  {% if nuevo %}<p class="note">¡Listo, ya tenés cuenta! Elegí tu zona para ver primero lo que pasa cerca tuyo.</p>{% endif %}
+
+  <section id="zona" class="zone-box">
+    <h2>Mi zona</h2>
+    <p class="small muted">Mové el mapa hasta tu casa, tu cuadra o donde quieras seguir. No se muestra a nadie: solo se usa para armar tu feed y tus novedades.</p>
+    <div class="geo-search" data-geosearch="zonemap">
+      <label class="sr-only" for="geo-zonemap">Buscar una dirección</label>
+      <input id="geo-zonemap" type="search" placeholder="Escribí la dirección: Sarmiento 1200, French y Pellegrini…" role="combobox" aria-autocomplete="list" autocomplete="off" enterkeyhint="search">
+      <ul class="geo-results" hidden></ul>
+    </div>
+    <form method="post" action="{{ R }}/perfil/zona" id="zone-form" data-config='{{ map_cfg }}'>
+      <div class="pick-map">
+        <div id="zonemap"></div>
+        <div class="center-pin" aria-hidden="true"><div class="pin"><span></span></div></div>
+      </div>
+      <input type="hidden" name="lat" id="zone-lat">
+      <input type="hidden" name="lon" id="zone-lon">
+      <fieldset class="radii">
+        <legend class="small">Hasta qué distancia</legend>
+        {% for m in radii %}
+        <label class="chip-r"><input type="radio" name="radio" value="{{ m }}" {% if (me.zone_radius or 1000) == m %}checked{% endif %}>
+          <span>{{ (m / 1000)|round(1)|string|replace('.0', '') ~ ' km' if m >= 1000 else m ~ ' m' }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <div class="btn-row">
+        <button type="button" class="btn" id="zone-locate">Usar mi ubicación</button>
+        <button type="submit" class="btn vial">Guardar mi zona</button>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Mis reportes</h2>
+    {% if mine %}
+    <ul class="list">{% for r in mine %}{% include "partials/report_row.html" %}{% endfor %}</ul>
+    {% else %}
+    <p class="empty">Todavía no reportaste nada. <a href="{{ R }}/reportar">Reportá el primero</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="account-actions">
+    <form method="post" action="{{ R }}/salir"><button class="btn" type="submit">Cerrar sesión</button></form>
+    <details class="danger">
+      <summary>Borrar mi cuenta</summary>
+      <p class="small">Se borran tu cuenta y tus comentarios. Tus reportes quedan en el mapa, pero sin tu apodo.</p>
+      <form method="post" action="{{ R }}/perfil/borrar" class="field">
+        <label for="confirmo">Escribí tu apodo para confirmar</label>
+        <input id="confirmo" name="confirmo" autocomplete="off" required>
+        <button class="btn" type="submit">Borrar mi cuenta</button>
+      </form>
+    </details>
+  </section>
+</div>
+{% endblock %}

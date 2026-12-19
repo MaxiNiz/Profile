@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Cómo cuidamos tus datos — Che, Vecino{% endblock %}
+{% block content %}
+<article class="prose">
+  <h1>Cómo cuidamos tus datos</h1>
+  <p>Che, Vecino está hecho para reportar problemas del barrio sin dar datos personales. No pedimos nombre,
+     mail ni teléfono. Mirar, sumar tu reclamo y reportar se puede sin cuenta. La cuenta (apodo y contraseña)
+     solo hace falta para comentar, seguir tu zona y anotar el número del reclamo oficial.</p>
+
+  <h2>Qué guardamos</h2>
+  <table class="table">
+    <tr><th>Dato</th><th>Para qué</th><th>¿Es público?</th></tr>
+    <tr><td>Tipo de problema, ubicación del problema, referencia y descripción que escribas</td><td>Mostrarlo en el mapa</td><td>Sí</td></tr>
+    <tr><td>Foto del problema</td><td>Mostrarlo en el mapa. Antes de guardarla le borramos los datos ocultos (EXIF): ubicación GPS desde donde la sacaste, modelo del celular, fecha.</td><td>Sí</td></tr>
+    <tr><td>Si creás una cuenta: tu apodo y tu contraseña cifrada (con scrypt; nadie puede leerla, ni nosotros)</td><td>Que puedas entrar y que se vea quién escribió cada comentario</td><td>El apodo sí; la contraseña no</td></tr>
+    <tr><td>Tus comentarios</td><td>Mostrarlos en el reporte</td><td>Sí, con tu apodo</td></tr>
+    <tr><td>"Mi zona": un punto y una distancia que elegís en el mapa</td><td>Mostrarte primero los reportes cercanos y avisarte de los nuevos</td><td>No: no se muestra a nadie</td></tr>
+    <tr><td>Un código aleatorio en una cookie de tu navegador</td><td>Que no se pueda sumar dos veces el mismo reclamo. En nuestra base guardamos solo una versión cifrada que no permite saber quién sos.</td><td>No</td></tr>
+  </table>
+
+  <h2>Qué no guardamos</h2>
+  <ul>
+    <li>No guardamos tu nombre, tu mail, tu teléfono ni tu ubicación: solo la del problema que marcás en el mapa.</li>
+    <li>No guardamos tu dirección IP en la base de datos. Se usa solo en memoria, unos minutos, para frenar abusos.
+        El proveedor de hosting puede registrarla en sus registros técnicos por un tiempo limitado.</li>
+    <li>No usamos herramientas de publicidad ni de seguimiento de terceros.</li>
+  </ul>
+
+  <h2>Qué nunca vamos a hacer</h2>
+  <ul>
+    <li>Vender, alquilar o ceder datos.</li>
+    <li>Usar la información para fines comerciales o políticos que involucren a personas. Solo se publican
+        datos agregados y anónimos, como "las 10 calles más reclamadas".</li>
+    <li>Contactarte. Si algún día existiera una forma de recibir avisos o noticias, va a ser opcional y con un
+        consentimiento aparte, explícito y que puedas retirar.</li>
+  </ul>
+
+  <h2>Antes de publicar una foto</h2>
+  <p>Evitá que se vean caras, patentes o el interior de casas. Si un reporte muestra algo así, usá "Denunciar
+     este reporte": lo ocultamos y borramos la foto.</p>
+
+  <h2>Borrar tu cuenta</h2>
+  <p>Desde tu perfil podés borrar la cuenta en cualquier momento. Se borran el apodo, la contraseña, la zona y
+     tus comentarios. Tus reportes quedan en el mapa sin tu apodo, porque son información del barrio.</p>
+
+  <h2>Clima</h2>
+  <p>El pronóstico se consulta desde nuestro servidor a Open-Meteo para Resistencia en general: tu navegador no se
+     conecta con ellos y no les mandamos ningún dato tuyo.</p>
+
+  <h2>Tus derechos</h2>
+  <p>Podés pedir que borremos un reporte que hiciste o una foto en la que aparecés. La Ley 25.326 de Protección de
+     Datos Personales te da derecho a acceder, rectificar y suprimir tus datos. El organismo de control es la Agencia
+     de Acceso a la Información Pública (AAIP).</p>
+  <p><strong>Responsable y contacto:</strong> [completar con el nombre del responsable y un mail de contacto].</p>
+</article>
+{% endblock %}

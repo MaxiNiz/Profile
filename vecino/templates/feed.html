@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <div class="intro-text">
+    <h1>Lo que pasa en tu barrio, contado por los vecinos.</h1>
+    <p>Sacale una foto al bache, la calle inundada o el poste sin luz. Sumá tu reclamo a los que ya están y seguí cuántos días tardan en arreglarlo.</p>
+    <div class="intro-cta">
+      <a class="btn vial" href="{{ R }}/reportar">Reportar un problema</a>
+      <a class="btn ghost" href="{{ R }}/app" data-app-download>Descargar la app</a>
+    </div>
+  </div>
+  <dl class="intro-stats">
+    <div><dt>reportes</dt><dd>{{ stats.total }}</dd></div>
+    <div><dt>reclamos sumados</dt><dd>{{ stats.vecinos }}</dd></div>
+    <div><dt>resueltos</dt><dd>{{ stats.resueltos }}</dd></div>
+  </dl>
+</section>
+
+<div class="home-grid">
+  <div class="feed-col">
+    {% if clima %}
+    <section class="weather {{ 'alert' if clima.alert }}" aria-label="Clima en tu zona">
+      <div class="w-now"><b>{{ clima.temp }}°</b><span>{{ clima.now }}</span></div>
+      <div class="w-text">
+        {% if clima.alert %}
+        <strong>Se esperan {{ clima.rain_48|round|int }} mm de lluvia en las próximas 48 horas.</strong>
+        {% if floods %}Hay {{ floods|length }} punto{{ 's' if floods|length != 1 }} que los vecinos marcaron como anegados en lluvias anteriores.
+        <a href="{{ R }}/mapa?tipo=anegada">Ver en el mapa</a> y, si tu calle se inunda, reportala.{% else %}Si tu calle se inunda, reportala con una foto.{% endif %}
+        {% else %}
+        <span>Hoy en {{ 'tu zona' if zone_set else 'Resistencia' }}: {{ clima.min }}° a {{ clima.max }}°{% if clima.prob >= 30 %}, {{ clima.prob }}% de probabilidad de lluvia{% if clima.rain_48 >= 1 %} ({{ clima.rain_48|round(1) }} mm en 48 h){% endif %}{% endif %}.</span>
+        {% endif %}
+        <span class="w-src">Pronóstico: Open-Meteo</span>
+      </div>
+    </section>
+    {% endif %}
+
+    <nav class="tabs" aria-label="Qué ver">
+      {% for key, name in tabs.items() %}
+      <a href="{{ R }}/?ver={{ key }}" {% if tab == key %}aria-current="page"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if tab == "cerca" and not zone_set %}
+    <div class="zone-cta">
+      <h2>Mirá lo que pasa a tu alrededor</h2>
+      <p>Elegí tu zona y te mostramos primero los reportes de tus cuadras. Te avisamos en Novedades cuando aparece uno nuevo.</p>
+      {% if me %}
+      <a class="btn vial" href="{{ R }}/perfil#zona">Elegir mi zona</a>
+      {% else %}
+      <div class="btn-row"><a class="btn vial" href="{{ R }}/registrarme?sig=/perfil">Crear cuenta</a><a class="btn ghost" href="{{ R }}/entrar?sig=/perfil">Ya tengo cuenta</a></div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="feed" id="feed">
+      {% include "partials/feed_page.html" %}
+    </div>
+  </div>
+
+  <aside class="side" aria-label="Más información">
+    <section class="side-card app-card">
+      <img src="{{ R }}/static/icons/icon-192.png" alt="" width="56" height="56">
+      <div>
+        <h2>Tenelo en el celular</h2>
+        <p>Reportás con la cámara en dos toques, aunque no tengas señal.</p>
+        <button class="btn vial small-btn" type="button" data-app-download>Descargar la app</button>
+      </div>
+    </section>
+
+    {% if top %}
+    <section class="side-card">
+      <h2>Lo más reclamado</h2>
+      <ol class="top-mini">
+        {% for r in top %}
+        {% set d = days_open(r) %}
+        <li><a href="{{ R }}/r/{{ r.id }}">
+          {{ ico(r.category) }}
+          <span><b>{{ CATEGORIES[r.category].name }}</b><small>{{ r.address or 'Ver en el mapa' }}</small></span>
+          <em>{{ r.me_too }}</em>
+        </a></li>
+        {% endfor %}
+      </ol>
+      <a class="side-more" href="{{ R }}/reclamados">Ver el ranking completo</a>
+    </section>
+    {% endif %}
+
+    {% if cumples %}
+    <section class="side-card cumple-card">
+      <h2>Cumpleaños de la semana</h2>
+      <ol class="top-mini">
+        {% for r in cumples %}
+        <li><a href="{{ R }}/r/{{ r.id }}">
+          {{ ico(r.category) }}
+          <span><b>{{ r.cumple }} días: {{ CATEGORIES[r.category].name|lower }}</b><small>{{ r.address or 'Ver en el mapa' }}</small></span>
+          <em>{{ r.me_too }}</em>
+        </a></li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+
+    <section class="side-card">
+      <h2>Ranking de barrios</h2>
+      <p>¿Qué barrio reclama más? ¿Dónde se resuelve más rápido?</p>
+      <a class="side-more" href="{{ R }}/barrios">Ver el ranking</a>
+    </section>
+
+    <section class="side-card how">
+      <h2>Cómo funciona</h2>
+      <ol>
+        <li><b>Reportás</b> con una foto y la ubicación. Sin cuenta.</li>
+        <li><b>Los vecinos suman</b> "a mí también" y comentan.</li>
+        <li><b>El contador corre</b> hasta que alguien confirma que lo arreglaron.</li>
+      </ol>
+    </section>
+  </aside>
+</div>
+{% endblock %}

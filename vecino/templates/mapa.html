@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Mapa — Che, Vecino{% endblock %}
+{% block leaflet %}<link rel="stylesheet" href="{{ R }}/static/vendor/leaflet/leaflet.css?v={{ V }}">{% endblock %}
+{% block scripts %}
+<script src="{{ R }}/static/vendor/leaflet/leaflet.js?v={{ V }}" defer></script>
+<script src="{{ R }}/static/js/map.js?v={{ V }}" defer></script>
+{% endblock %}
+{% block body %}
+<main class="full">
+  <div class="map-legend" role="group" aria-label="Filtrar el mapa por tipo de problema">
+    {% for key, c in CATEGORIES.items() %}
+    <button type="button" aria-pressed="{{ 'true' if not tipo or tipo == key else 'false' }}" data-cat="{{ key }}">{{ ico(key) }}{{ c.name }}</button>
+    {% endfor %}
+  </div>
+  <div class="map-wrap map-full">
+    <div id="map" data-config='{{ map_cfg }}' role="region" aria-label="Mapa de reportes del barrio"></div>
+  </div>
+</main>
+{% endblock %}

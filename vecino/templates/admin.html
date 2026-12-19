@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Moderación — Che, Vecino{% endblock %}
+{% block fab %}{% endblock %}
+{% block og %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1>Moderación</h1>
+<p>{{ stats.total }} reportes visibles, {{ stats.resueltos }} resueltos, {{ stats.vecinos }} reclamos sumados.</p>
+{% if request.query_params.get('cargando') %}<p class="note">Cargando los reclamos iniciales: tarda alrededor de un minuto. Recargá esta página para verlos.</p>{% endif %}
+<form method="post" action="{{ R }}/admin/cargar-iniciales" class="seed-form">
+  <button class="btn" type="submit">Cargar reclamos de los diarios</button>
+  <span class="small muted">Suma los reclamos de público conocimiento de vecino/data/reclamos_iniciales.json que todavía no estén. Revisá después que la ubicación de cada uno sea razonable.</span>
+</form>
+<nav class="filters">
+  {% for key, name in [('pendientes', 'Con denuncias u ocultos'), ('ocultos', 'Ocultos'), ('recientes', 'Recientes'), ('comentarios', 'Comentarios denunciados')] %}
+  <a href="{{ R }}/admin?ver={{ key }}" {% if ver == key %}aria-current="true"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+{% if ver == 'comentarios' %}
+{% for c in comments %}
+<div class="admin-row comment-admin">
+  <div class="noimg"></div>
+  <div>
+    <strong>@{{ c.username }}</strong> · {{ c.flags }} denuncias{% if c.hidden %} · <b>oculto</b>{% endif %} · {{ c.created_at.strftime('%d/%m/%Y %H:%M') }}
+    <p>{{ c.body }}</p>
+    <div class="btn-row">
+      <a class="btn" href="{{ R }}/r/{{ c.report_id }}#comentarios" target="_blank" rel="noopener">Ver reporte</a>
+      <form method="post" action="{{ R }}/admin/c/{{ c.id }}/{{ 'mostrar' if c.hidden else 'ocultar' }}"><button class="btn" type="submit">{{ 'Mostrar' if c.hidden else 'Ocultar' }}</button></form>
+      <form method="post" action="{{ R }}/admin/c/{{ c.id }}/bloquear-usuario"><button class="btn" type="submit">Bloquear a @{{ c.username }}</button></form>
+    </div>
+  </div>
+</div>
+{% else %}
+<p class="empty">No hay comentarios denunciados.</p>
+{% endfor %}
+{% endif %}
+{% for r in items %}
+<div class="admin-row">
+  {% if r.photo_key %}<img src="{{ photo_url(r.photo_key) }}" alt="">{% else %}<div class="noimg"></div>{% endif %}
+  <div>
+    <strong>{{ CATEGORIES[r.category].name }}</strong> · {{ r.status }}{% if r.hidden %} · <b>oculto ({{ r.hidden_reason }})</b>{% endif %}<br>
+    <span class="small">{{ r.address or 'sin referencia' }} · {{ r.me_too }} reclamos · {{ r.flags }} denuncias ·
+      {{ r.created_at.strftime('%d/%m/%Y') }}</span>
+    {% if r.description %}<p class="small">{{ r.description }}</p>{% endif %}
+    <div class="btn-row">
+      {% if not r.hidden %}<a class="btn" href="{{ R }}/r/{{ r.id }}" target="_blank" rel="noopener">Ver</a>{% endif %}
+      {% for action, label in [('ocultar' if not r.hidden else 'mostrar', 'Ocultar' if not r.hidden else 'Mostrar'),
+                               ('resolver' if r.status == 'abierto' else 'reabrir', 'Marcar resuelto' if r.status == 'abierto' else 'Reabrir')] %}
+      <form method="post" action="{{ R }}/admin/r/{{ r.id }}/{{ action }}?ver={{ ver }}"><button class="btn" type="submit">{{ label }}</button></form>
+      {% endfor %}
+      {% if r.photo_key %}
+      <form method="post" action="{{ R }}/admin/r/{{ r.id }}/borrar-foto?ver={{ ver }}"><button class="btn" type="submit">Borrar foto</button></form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+{% if ver != 'comentarios' %}<p class="empty">Nada para revisar.</p>{% endif %}
+{% endfor %}
+<form method="post" action="{{ R }}/admin/salir"><button class="linkish" type="submit">Salir del panel</button></form>
+{% endblock %}

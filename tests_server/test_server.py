@@ -1,0 +1,100 @@
+"""El servidor anfitrión: las tres apps en un solo servicio, cada una en su ruta y con sus links bien armados."""
+import os
+import re
+import tempfile
+
+_tmp = tempfile.mkdtemp()
+os.environ.setdefault("IGNORAR_DOTENV", "1")
+os.environ["VECINO_CARGA_INICIAL"] = "0"
+os.environ["VECINO_CLIMA"] = "0"
+os.environ.setdefault("DB_BACKEND", "local")
+os.environ.setdefault("LOCAL_DB_PATH", ":memory:")
+os.environ.setdefault("VOTA_DB_PATH", os.path.join(_tmp, "vota.db"))
+os.environ.setdefault("VECINO_DB_PATH", os.path.join(_tmp, "vecino.db"))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+import server  # noqa: E402
+
+
+def links(html: str) -> list[str]:
+    # La firma WW apunta a propósito al perfil ("/"), que vive en el mismo servidor.
+    return [u for u in re.findall(r'(?:href|hx-post|action|src)="(/[^"]*)"', html) if u != "/"]
+
+
+def test_three_apps_and_prefixed_links():
+    with TestClient(server.app) as c:
+        assert c.get("/").status_code == 200  # perfil
+        assert c.get("/health").status_code == 200
+
+        vota = c.get("/vota/")
+        assert vota.status_code == 200 and "Votá Informado" in vota.text
+        assert all(u.startswith("/vota/") for u in links(vota.text)), links(vota.text)
+
+        vecino = c.get("/vecino/")
+        assert vecino.status_code == 200 and "Che, Vecino" in vecino.text
+        assert all(u.startswith("/vecino/") for u in links(vecino.text)), links(vecino.text)
+
+        sw = c.get("/vecino/sw.js")
+        assert 'const ROOT = "/vecino"' in sw.text and sw.headers["service-worker-allowed"] == "/vecino/"
+        assert c.get("/vecino/manifest.webmanifest").json()["scope"] == "/vecino/"
+        assert c.get("/vecino/static/css/app.css").status_code == 200
+        assert c.get("/vota/static/style.css").status_code == 200
+
+
+def test_vota_flow_under_prefix():
+    with TestClient(server.app) as c:
+        r = c.post("/vota/desafio/crear", data={"alias": "Prefijo"}, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"].startswith("/vota/d/")
+        page = c.get(r.headers["location"])
+        assert "Prefijo te desafía" in page.text
+        assert "http%3A%2F%2Ftestserver%2Fvota%2Fd%2F" in page.text  # links para compartir con el prefijo
+
+
+def test_vecino_report_under_prefix():
+    with TestClient(server.app) as c:
+        c.get("/vecino/")
+        r = c.post("/vecino/api/reportes", data={"category": "bache", "lat": -27.45, "lon": -58.98})
+        assert r.status_code == 201 and r.json()["url"].startswith("/vecino/r/")
+        page = c.get(r.json()["url"]).text
+        assert 'content="http://testserver/vecino/r/' in page  # og:image absoluta con prefijo
+        cookie = [h for h in r.headers.get_list("set-cookie")] if hasattr(r.headers, "get_list") else []
+
+
+def test_cookies_do_not_collide():
+    with TestClient(server.app) as c:
+        c.get("/vecino/")
+        c.post("/vota/trivia/start", data={"category": "todas"}, headers={"HX-Request": "true"})
+        names = set(c.cookies.keys())
+        assert "cv_id" in names and "vota_session" in names
+
+
+def test_host_routing(monkeypatch):
+    monkeypatch.setenv("VECINO_HOSTS", "chevecino.com.ar")
+    import importlib
+    srv = importlib.reload(server)
+    with TestClient(srv.app, base_url="http://chevecino.com.ar") as c:
+        r = c.get("/")
+        assert "Che, Vecino" in r.text and 'href="/reportar"' in r.text  # en su dominio, sin prefijo
+
+
+def test_static_assets_point_to_their_own_app():
+    """Cada app pide SUS estilos y scripts (url_for en apps montadas apuntaba a la app equivocada)."""
+    with TestClient(server.app) as c:
+        for prefix, marker in (("/vecino", "css/app.css"), ("/vota", "style.css")):
+            html = c.get(f"{prefix}/").text
+            assets = re.findall(r'(?:href|src)="([^"]*/static/[^"]*)"', html)
+            assert assets and all(a.startswith(f"{prefix}/static/") for a in assets), assets
+            assert any(marker in a for a in assets)
+            for a in assets:
+                assert c.get(a).status_code == 200, a
+
+
+def test_sin_barra_redirige():
+    from starlette.testclient import TestClient
+    import server
+    with TestClient(server.app) as c:
+        for p in ("/vota", "/vecino"):
+            r = c.get(p, follow_redirects=False)
+            assert r.status_code == 308 and r.headers["location"].endswith(p + "/")
+            assert c.get(p).status_code == 200

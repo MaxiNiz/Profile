@@ -1,0 +1,10 @@
+<div class="q-head"><span>{{ number }} de {{ total }}</span><span>¿Quién decide?</span></div>
+<div class="meter" aria-hidden="true">{% for i in range(total) %}<span class="{{ 'done' if i < number - 1 else '' }}"></span>{% endfor %}</div>
+{% set t = item.text[0]|lower ~ item.text[1:] %}
+<p class="question">¿Quién se ocupa {% if t.startswith('el ') %}del {{ t[3:] }}{% else %}de {{ t }}{% endif %}?</p>
+<div class="levels">
+  {% for key, name in levels.items() %}
+  <button class="level-btn {{ key }}" hx-post="{{ R }}/quien-decide/answer" hx-vals='{"level": "{{ key }}"}'
+          hx-target="#decide" hx-swap="innerHTML" hx-disabled-elt=".level-btn">{{ name }}</button>
+  {% endfor %}
+</div>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Trivia — Votá Informado{% endblock %}
+{% block content %}
+<section id="quiz" class="panel narrow">
+  <h1>Trivia individual</h1>
+  <p>Ocho preguntas. Elegí un tema o jugá con todos mezclados. Para competir, jugá la <a href="{{ R }}/liga">liga semanal</a>.</p>
+  <form hx-post="{{ R }}/trivia/start" hx-target="#quiz" hx-swap="innerHTML">
+    <fieldset class="topics">
+      <legend class="sr-only">Tema</legend>
+      <label class="chip"><input type="radio" name="category" value="todas" checked> Todos los temas</label>
+      {% for key, name in categories.items() %}
+      <label class="chip {{ 'feat' if key == 'gobiernos' }}"><input type="radio" name="category" value="{{ key }}"> {{ name }}</label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn primary block" type="submit">Empezar la trivia</button>
+  </form>
+</section>
+{% endblock %}

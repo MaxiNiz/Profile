@@ -1,0 +1,6 @@
+# Dependencias de las tres apps (perfil, Votá Informado y Che Vecino) que corren en un solo servicio.
+-r app/requirements.txt
+itsdangerous==2.2.0
+pillow==12.0.0
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4

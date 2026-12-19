@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Descargá la app — Votá Informado{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section class="panel app-hero">
+    <img src="{{ R }}/static/icons/icon-192.png" alt="" width="96" height="96">
+    <div>
+      <h1>Votá Informado en tu celular</h1>
+      <p class="lead">Jugá la liga semanal y la pregunta del día desde un ícono en tu pantalla. Gratis, sin tienda y se actualiza sola.</p>
+      <button class="btn sol" type="button" data-app-download>Descargar la app</button>
+    </div>
+  </section>
+  <div class="app-steps">
+    <section class="panel">
+      <h2>Android</h2>
+      <ol>
+        <li>Abrí esta página en Chrome.</li>
+        <li>Tocá "Descargar la app" o el menú ⋮ y después "Instalar aplicación".</li>
+        <li>El ícono queda en tu pantalla de inicio.</li>
+      </ol>
+    </section>
+    <section class="panel">
+      <h2>iPhone</h2>
+      <ol>
+        <li>Abrí esta página en Safari.</li>
+        <li>Tocá Compartir (el cuadrado con la flecha hacia arriba).</li>
+        <li>Elegí "Agregar a inicio" y después "Agregar".</li>
+      </ol>
+    </section>
+  </div>
+  <section class="qr-box panel">
+    <img src="{ R }/app/qr.svg" alt="Código QR para abrir esta página en el celular" width="148" height="148">
+    <div>
+      <h2>¿Estás en la computadora?</h2>
+      <p>Apuntá la cámara del celular a este código, se abre esta página y tocás "Descargar la app". Para instalarla en la computadora, abrí la página en Chrome o Edge y tocá el mismo botón: es un clic.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

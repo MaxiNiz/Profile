@@ -1,0 +1,28 @@
+{# Respuesta corregida + escrutinio: cuánta gente eligió cada opción. #}
+{% if mode in ("desafio", "liga") %}<div class="q-head"><span>{{ "Respuesta registrada" }}</span><span class="hud"><b>{{ points }}</b> pts</span></div>{% endif %}
+<p class="question">{{ q.text }}</p>
+<div class="opts">
+  {% for idx in order %}
+  {% set p = pct(stats, idx) %}
+  <div class="opt {% if idx == q.answer %}is-ok{% elif idx == chosen %}is-bad{% endif %}"
+       data-w="{{ p }}" aria-label="{{ q.options[idx] }}: {{ p }}% de las respuestas{% if idx == q.answer %}, correcta{% elif idx == chosen %}, tu respuesta{% endif %}">
+    {% if answered_total %}<span class="bar" aria-hidden="true"></span>{% endif %}
+    <span class="box" aria-hidden="true"></span><span class="txt">{{ q.options[idx] }}</span>
+    {% if answered_total %}<span class="pct">{{ p }}%</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if answered_total %}
+<p class="crowd">{{ pct(stats, q.answer) }}% de {{ answered_total }} persona{{ 's' if answered_total != 1 }} acertó esta pregunta.</p>
+{% endif %}
+<div class="verdict {{ '' if correct else 'bad' }}" role="status">
+  {% if mode in ("desafio", "liga") and gained %}<span class="gain">+{{ gained }} puntos</span>{% endif %}
+  <strong>{{ "¡Correcto!" if correct else "No era esa." }}</strong>
+  <p>{{ q.explanation }}</p>
+  <p class="source">Fuente: {{ q.source }}</p>
+</div>
+<div class="btn-row">
+  <button class="btn primary block" hx-post="{{ R }}/quiz/next" hx-target="#quiz" hx-swap="innerHTML">
+    {{ "Ver mi resultado" if is_last else "Siguiente pregunta" }}
+  </button>
+</div>

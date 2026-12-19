@@ -1,0 +1,106 @@
+[
+  {
+    "category": "bache",
+    "address": "Av. Marconi y Av. Hernandarias",
+    "geo": ["Avenida Marconi, Resistencia, Chaco", "Avenida Hernandarias, Resistencia, Chaco"],
+    "text": "El Concejo Municipal analiza sumar este cruce al Plan de Bacheo 2026 a pedido de los vecinos.",
+    "source_name": "Chaco en Alta", "when": "octubre de 2026",
+    "source_url": "https://www.chacoenalta.com/post/bacheo-desag%C3%BCes-y-tierras-los-reclamos-que-llegan-al-concejo-de-resistencia"
+  },
+  {
+    "category": "bache",
+    "address": "Av. Marconi del 1150 al 1300",
+    "geo": ["Avenida Marconi 1200, Resistencia, Chaco", "Avenida Marconi, Resistencia, Chaco"],
+    "text": "Tramo propuesto en el Concejo para el Plan de Bacheo 2026.",
+    "source_name": "Chaco en Alta", "when": "octubre de 2026",
+    "source_url": "https://www.chacoenalta.com/post/bacheo-desag%C3%BCes-y-tierras-los-reclamos-que-llegan-al-concejo-de-resistencia#marconi"
+  },
+  {
+    "category": "bache",
+    "address": "Calle Fontana del 500 al 600",
+    "geo": ["Fontana 550, Resistencia, Chaco", "Calle Fontana, Resistencia, Chaco"],
+    "text": "Cuadra incluida entre los pedidos de bacheo que llegaron al Concejo Municipal.",
+    "source_name": "Chaco en Alta", "when": "octubre de 2026",
+    "source_url": "https://www.chacoenalta.com/post/bacheo-desag%C3%BCes-y-tierras-los-reclamos-que-llegan-al-concejo-de-resistencia#fontana"
+  },
+  {
+    "category": "bache",
+    "address": "Calle Juan B. Justo del 700 al 800",
+    "geo": ["Juan B. Justo 750, Resistencia, Chaco", "Juan B. Justo, Resistencia, Chaco"],
+    "text": "Otra de las cuadras que vecinos pidieron incorporar al Plan de Bacheo 2026.",
+    "source_name": "Chaco en Alta", "when": "octubre de 2026",
+    "source_url": "https://www.chacoenalta.com/post/bacheo-desag%C3%BCes-y-tierras-los-reclamos-que-llegan-al-concejo-de-resistencia#justo"
+  },
+  {
+    "category": "anegada",
+    "address": "Fotheringham entre Panamá y Caracas",
+    "geo": ["Fotheringham, Resistencia, Chaco"],
+    "text": "Con la lluvia del 22 de octubre la calle volvió a quedar bajo el agua, con veredas anegadas y agua en la puerta de las casas.",
+    "source_name": "El Monterizo", "when": "octubre de 2026",
+    "source_url": "https://elmonterizo.com/volvio-a-llover-en-resistencia-y-fotheringham-amanecio-bajo-el-agua-el-numero-que-dejo-el-temporal"
+  },
+  {
+    "category": "anegada",
+    "address": "Calle Cuba, de Av. Alberdi al 300 (Villa Facundo)",
+    "geo": ["Calle Cuba, Resistencia, Chaco", "Villa Facundo, Resistencia, Chaco"],
+    "text": "El tramo no tiene ripio y, según los vecinos, cada vez que llueve se vuelve intransitable.",
+    "source_name": "Diario TAG", "when": "marzo de 2026",
+    "source_url": "https://www.diariotag.com/190405-vecinos-denuncian-el-estado-de-calle-cuba-es-intransitable-cuando-llueve"
+  },
+  {
+    "category": "anegada",
+    "address": "Av. Rodríguez Peña entre Alberdi y San Martín",
+    "geo": ["Avenida Rodríguez Peña, Resistencia, Chaco"],
+    "text": "Vecinos de la mano par cuentan que con cada lluvia el tramo queda cubierto de barro y no se puede circular.",
+    "source_name": "Noticiero 9", "when": "marzo de 2026",
+    "source_url": "https://www.noticiero9.com.ar/23330-vecinos-de-avenida-rodriguez-pena-denuncian-calles-intransitables-tras-las-lluvias"
+  },
+  {
+    "category": "agua",
+    "address": "Barrio San Cayetano",
+    "geo": ["Barrio San Cayetano, Resistencia, Chaco"],
+    "text": "Una cuadra del barrio lleva más de dos semanas sin agua y reclamos ante Sameep desde el año pasado, según sus vecinos.",
+    "source_name": "Diario TAG", "when": "diciembre de 2026",
+    "source_url": "https://www.diariotag.com/201084-vecinos-del-barrio-san-cayetano-reclaman-por-la-falta-de-agua-da-bronca"
+  },
+  {
+    "category": "agua",
+    "address": "Barrio Zampa",
+    "geo": ["Barrio Zampa, Resistencia, Chaco"],
+    "text": "Muchas familias siguen abasteciéndose con camiones cisterna mientras esperan una solución definitiva al acceso al agua.",
+    "source_name": "Data Chaco", "when": "agosto de 2026",
+    "source_url": "https://www.datachaco.com/651438-barrio-zampa-vecinos-siguen-dependiendo-de-camiones-cisterna-y-esperan-una-definicion-judicial"
+  },
+  {
+    "category": "agua",
+    "address": "Villa Don Enrique II",
+    "geo": ["Villa Don Enrique, Resistencia, Chaco"],
+    "text": "Un caño roto mantiene calles llenas de agua desde hace un mes y el pavimento empieza a romperse, contaron vecinos.",
+    "source_name": "Radio Sudamericana", "when": "marzo de 2026",
+    "source_url": "https://www.radiosudamericana.com/m-chaco/sociedad/324956-Vecinos-de-Resistencia-reclaman-que-se-esta-rompiendo-una-calle-por-un-cano.htm"
+  },
+  {
+    "category": "cloaca",
+    "address": "Calle América (barrio Paykín)",
+    "geo": ["Calle América, Resistencia, Chaco", "Paykin, Resistencia, Chaco"],
+    "text": "Vecinos denuncian un desborde de aguas servidas sobre la calle que lleva más de un año, con olores y riesgo sanitario.",
+    "source_name": "Economía Sustentable", "when": "agosto de 2026",
+    "source_url": "https://economiasustentable.com/noticias/vecinos-de-resistencia-denuncian-que-llevan-mas-de-un-ano-conviviendo-con-aguas-contaminadas-y-nadie-hace-nada/"
+  },
+  {
+    "category": "luz",
+    "address": "Av. Lonardi (barrio Don Bosco)",
+    "geo": ["Avenida Lonardi, Resistencia, Chaco", "Barrio Don Bosco, Resistencia, Chaco"],
+    "text": "En una cuadra el único foco quedó dado vuelta y apunta al cielo; con el tránsito de autos y motos, preocupa la seguridad de los chicos.",
+    "source_name": "Noticiero 9", "when": "diciembre de 2026",
+    "source_url": "https://www.noticiero9.com.ar/36542-vecinos-del-barrio-don-bosco-reclaman-por-el-unico-foco-de-la-cuadra-que-apunta-al-cielo"
+  },
+  {
+    "category": "luz",
+    "address": "Villa Río Negro, sobre Av. Sabín",
+    "geo": ["Villa Río Negro, Resistencia, Chaco", "Avenida Sabin, Resistencia, Chaco"],
+    "text": "Vecinos de la zona norte cortaron la avenida tras dos días sin luz: dicen que un solo transformador no alcanza y que el alumbrado no funciona hace meses.",
+    "source_name": "EsChaco", "when": "noviembre de 2026",
+    "source_url": "https://www.eschaco.com/vernota.asp?id_noticia=134095"
+  }
+]

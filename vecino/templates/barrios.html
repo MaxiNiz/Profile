@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Ranking de barrios — Che, Vecino{% endblock %}
+{% block og %}
+<meta property="og:title" content="¿Qué barrio reclama más? Ranking de Che, Vecino">
+<meta property="og:description" content="Reclamos, vecinos que se sumaron y cuánto se resuelve en cada barrio del Chaco.">
+<meta property="og:type" content="website">
+{% endblock %}
+{% block content %}
+<div class="ranking-page">
+  <h1>Ranking de barrios</h1>
+  <p class="muted">Ordenado por cantidad de vecinos que se sumaron a los reclamos. La barra muestra qué parte ya se resolvió.</p>
+  <nav class="filters" aria-label="Agrupar por">
+    <a href="{{ R }}/barrios" {% if by == 'barrio' %}aria-current="true"{% endif %}>Por barrio</a>
+    <a href="{{ R }}/barrios?por=localidad" {% if by == 'localidad' %}aria-current="true"{% endif %}>Por localidad</a>
+  </nav>
+  {% if rows %}
+  <ol class="place-list">
+    {% for x in rows %}
+    <li>
+      <span class="pos">{{ loop.index }}</span>
+      <div class="place">
+        <strong>{{ x.lugar }}</strong>{% if by == 'barrio' and x.localidad and x.localidad != x.lugar %}<span class="muted small"> · {{ x.localidad }}</span>{% endif %}
+        <div class="place-bar" role="img" aria-label="{{ x.pct }}% resuelto"><i data-w="{{ x.pct }}"></i></div>
+        <span class="small muted">{{ x.total }} reclamo{{ 's' if x.total != 1 }} · {{ x.abiertos }} abierto{{ 's' if x.abiertos != 1 }} · {{ x.pct }}% resuelto</span>
+      </div>
+      <span class="place-n"><b>{{ x.vecinos }}</b><small>vecinos</small></span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">Todavía no hay datos suficientes. Los barrios aparecen a medida que se ubican los reclamos.</p>
+  {% endif %}
+  <div class="share-row">
+    <a class="sh sh-wa" href="https://wa.me/?text={{ ('¿Qué barrio reclama más en el Chaco? Mirá el ranking de Che, Vecino ' ~ request.url)|urlencode }}" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+  </div>
+</div>
+{% endblock %}

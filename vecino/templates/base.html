@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Che, Vecino — Lo que pasa en tu barrio{% endblock %}</title>
+  <meta name="description" content="Baches, calles anegadas, cortes de luz y agua, basurales: reportalos con una foto, sumá tu reclamo, comentá con tus vecinos y seguí cuántos días llevan sin resolverse.">
+  <meta name="theme-color" content="#1F2226">
+  {% block og %}
+  <meta property="og:title" content="Che, Vecino: ¿a vos también te pasa?">
+  <meta property="og:description" content="Lo que pasa en tu barrio, con fotos de los vecinos. Reportá, sumá tu reclamo y seguí cuánto tardan en arreglarlo.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_AR">
+  {% endblock %}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <link rel="manifest" href="{{ R }}/manifest.webmanifest">
+  <link rel="icon" href="{{ R }}/static/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="{{ R }}/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Che, Vecino">
+  <link rel="preload" href="{{ R }}/static/fonts/overpass-900Black.woff2" as="font" type="font/woff2" crossorigin>
+  {% block leaflet %}{% endblock %}
+  <link rel="stylesheet" href="{{ R }}/static/css/app.css?v={{ V }}">
+  <script src="{{ R }}/static/vendor/htmx.min.js?v={{ V }}" defer></script>
+  <script src="{{ R }}/static/js/queue.js?v={{ V }}" defer></script>
+  <script src="{{ R }}/static/js/app.js?v={{ V }}" defer data-root="{{ R }}" id="app-js"></script>
+  <script src="{{ R }}/static/js/install.js?v={{ V }}" defer data-root="{{ R }}" data-name="Che, Vecino"
+          data-icon="{{ R }}/static/icons/icon-192.png" data-qr="{{ R }}/app/qr.svg" data-delay="8"></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  {% set path = request.url.path[R|length:] %}
+  <header class="bar">
+    <div class="bar-in">
+      <a class="logo" href="{{ R }}/" aria-label="Che, Vecino: inicio">
+        <svg class="logo-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
+          <path d="M6 3h20a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H13l-6.5 5.2a.8.8 0 0 1-1.3-.6V25H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" fill="#FFC400"/>
+          <path d="M16 6.6a5.4 5.4 0 0 0-5.4 5.4c0 3.9 5.4 9 5.4 9s5.4-5.1 5.4-9A5.4 5.4 0 0 0 16 6.6zm0 7.6a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z" fill="#1F2226"/>
+        </svg>
+        <span class="logo-word"><b>Che,</b> Vecino</span>
+      </a>
+      <nav class="top-nav" aria-label="Secciones">
+        <a href="{{ R }}/" {% if path in ('', '/') %}aria-current="page"{% endif %}>Inicio</a>
+        <a href="{{ R }}/mapa" {% if path.startswith('/mapa') %}aria-current="page"{% endif %}>Mapa</a>
+        <a href="{{ R }}/reclamados" {% if path.startswith('/reclamados') %}aria-current="page"{% endif %}>Más reclamados</a>
+        <a href="{{ R }}/barrios" {% if path.startswith('/barrios') %}aria-current="page"{% endif %}>Barrios</a>
+        {% if me %}
+        <a href="{{ R }}/novedades" {% if path.startswith('/novedades') %}aria-current="page"{% endif %}>Novedades{% if unread %} <span class="badge">{{ unread }}</span>{% endif %}</a>
+        <a href="{{ R }}/perfil" {% if path.startswith('/perfil') %}aria-current="page"{% endif %}>@{{ me.username }}</a>
+        {% else %}
+        <a href="{{ R }}/entrar?sig={{ path or '/' }}">Entrar</a>
+        {% endif %}
+        <a href="{{ R }}/app" data-app-download>Descargar app</a>
+        <a class="btn vial small-btn" href="{{ R }}/reportar">Reportar</a>
+      </nav>
+      <a class="bar-app" href="{{ R }}/app" data-app-download>Descargar app</a>
+    </div>
+  </header>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  {% block body %}
+  <main>
+    <div class="queue-banner" data-queue-banner hidden></div>
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
+
+  {% block tabbar %}
+  <nav class="tabbar" aria-label="Navegación principal">
+    <a href="{{ R }}/" {% if path in ('', '/') %}aria-current="page"{% endif %}><span class="ti ti-home" aria-hidden="true"></span>Inicio</a>
+    <a href="{{ R }}/mapa" {% if path.startswith('/mapa') %}aria-current="page"{% endif %}><span class="ti ti-map" aria-hidden="true"></span>Mapa</a>
+    <a class="tab-report" href="{{ R }}/reportar"><span class="ti ti-plus" aria-hidden="true"></span>Reportar</a>
+    <a href="{{ R }}/novedades" {% if path.startswith('/novedades') %}aria-current="page"{% endif %}><span class="ti ti-bell" aria-hidden="true">{% if unread %}<b class="dot-badge">{{ unread if unread < 10 else '9+' }}</b>{% endif %}</span>Novedades</a>
+    <a href="{{ R }}/perfil" {% if path.startswith('/perfil') or path.startswith('/entrar') or path.startswith('/registrarme') %}aria-current="page"{% endif %}><span class="ti ti-user" aria-hidden="true"></span>{{ 'Perfil' if me else 'Entrar' }}</a>
+  </nav>
+  {% endblock %}
+  <footer class="foot">
+    Che, Vecino es una herramienta ciudadana, sin fines comerciales ni bandera partidaria. No pedimos mail ni teléfono
+    y no vendemos datos. <a href="{{ R }}/privacidad">Cómo cuidamos tus datos</a>.
+    {% include "partials/dev_mark.html" %}
+  </footer>
+</body>
+</html>

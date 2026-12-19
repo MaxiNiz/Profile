@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Desafío de {{ ch.creator }} — Votá Informado{% endblock %}
+{% block og %}
+<meta property="og:title" content="{{ ch.creator }} te desafía: ¿cuánto sabés de política?">
+<meta property="og:description" content="10 preguntas, las mismas para todos. ¿Le ganás?">
+<meta property="og:type" content="website">
+{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section id="quiz" class="panel">
+    <h1>{{ ch.creator }} te desafía</h1>
+    <p>Diez preguntas, las mismas para todos. Sumás por cada acierto y por la rapidez.</p>
+    <form hx-post="{{ R }}/d/{{ ch.code }}/start" hx-target="#quiz" hx-swap="innerHTML" class="field">
+      <label for="alias">Tu alias</label>
+      <input id="alias" name="alias" required minlength="2" maxlength="20" value="{{ alias }}" autocomplete="nickname">
+      <button class="btn primary" type="submit">Jugar el desafío</button>
+    </form>
+    <div class="share">
+      <h3>Sumá más gente al desafío</h3>
+      {% include "partials/share_buttons.html" %}
+    </div>
+  </section>
+  <section class="panel" id="ranking-box">
+    {% set title = "Ranking del desafío" %}
+    {% include "partials/ranking.html" %}
+  </section>
+</div>
+{% endblock %}

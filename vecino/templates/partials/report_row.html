@@ -1,0 +1,13 @@
+{% set d = days_open(r) %}
+<li><a href="{{ R }}/r/{{ r.id }}">
+  {% if r.status == 'resuelto' %}
+  <span class="days-chip ok"><b>✓</b><small>resuelto</small></span>
+  {% else %}
+  <span class="days-chip"><b>{{ d }}</b><small>día{{ 's' if d != 1 }}</small></span>
+  {% endif %}
+  <span>
+    <span class="what">{{ CATEGORIES[r.category].name }}</span><br>
+    <span class="where">{{ r.address or "Ver en el mapa" }}</span>
+  </span>
+  <span class="count">{{ r.me_too }}<br><span class="small muted">vecino{{ 's' if r.me_too != 1 }}</span></span>
+</a></li>

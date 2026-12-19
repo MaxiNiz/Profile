@@ -1,0 +1,14 @@
+{# Compartir: en el celular, "Compartir" abre el menú del teléfono con los íconos reales de cada app.
+   Abajo, accesos directos compactos (sin logos de marcas: usamos sus colores y nombres). #}
+<button class="btn primary block share-native" type="button" hidden
+        data-share-native data-url="{{ share_url }}" data-text="{{ share_text }}"
+        {% if story_url %}data-image="{{ story_url }}"{% endif %}>Compartir</button>
+<div class="share-row" role="group" aria-label="Compartir en">
+  <a class="sh sh-wa" href="{{ targets.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>
+  {% if story_url %}<a class="sh sh-ig" href="{{ story_url }}?download=1" download title="Descargá la imagen y subila a tu historia">Instagram</a>{% endif %}
+  <a class="sh sh-fb" href="{{ targets.facebook }}" target="_blank" rel="noopener">Facebook</a>
+  <a class="sh sh-x" href="{{ targets.x }}" target="_blank" rel="noopener">X</a>
+  <a class="sh sh-tg" href="{{ targets.telegram }}" target="_blank" rel="noopener">Telegram</a>
+  <a class="sh sh-in" href="{{ targets.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>
+  <button class="sh sh-link" type="button" data-copy="{{ share_url }}">Copiar link</button>
+</div>

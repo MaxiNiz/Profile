@@ -1,0 +1,34 @@
+{# Tarjeta del feed: la foto manda. El cartel amarillo cuenta los días sin resolver. #}
+{% set d = days_open(r) %}
+{% set cat = CATEGORIES[r.category] %}
+<article class="card">
+  <header class="card-head">
+    <span class="avatar c-{{ r.category }}" aria-hidden="true">{{ (r.author or 'V')[0]|upper }}</span>
+    <div>
+      <strong>{{ '@' ~ r.author if r.author else 'Un vecino' }}{% if r.source_name %} <span class="src-tag">según {{ r.source_name }}</span>{% endif %}</strong>
+      <span class="muted small">{{ ago(r.created_at) }}{% if r.address %}<span class="sep">·</span>{{ r.address }}{% endif %}</span>
+    </div>
+  </header>
+  <a class="card-media {{ 'no-photo c-' ~ r.category if not r.photo_key }}" href="{{ R }}/r/{{ r.id }}"
+     aria-label="{{ cat.name }}{% if r.address %} en {{ r.address }}{% endif %}: ver el reporte">
+    {% if r.photo_key %}
+    <img src="{{ photo_url(r.photo_key) }}" alt="Foto de {{ cat.name|lower }}{% if r.address %} en {{ r.address }}{% endif %}" loading="lazy">
+    {% else %}
+    <span class="no-photo-name">{{ cat.name }}</span>
+    {% endif %}
+    {% if r.status == 'resuelto' %}
+    <span class="plate ok"><b>✓</b><small>resuelto</small></span>
+    {% else %}
+    <span class="plate">{% if d == 0 %}<b>Hoy</b><small>reportado</small>{% else %}<b>{{ d }}</b><small>día{{ 's' if d != 1 }} sin resolver</small>{% endif %}</span>
+    {% endif %}
+    <span class="cat-chip">{{ ico(r.category) }}{{ cat.name }}</span>
+    {% if r.official_ref %}<span class="official-chip">Reclamo oficial</span>{% endif %}
+    {% if r.status == 'abierto' and d >= 30 %}{% set ms = [730, 500, 365, 180, 100, 60, 30]|select('le', d)|first %}<span class="cumple-chip">Cumplió {{ ms }} días</span>{% endif %}
+  </a>
+  {% if r.description %}<p class="card-text">{{ r.description }}</p>{% endif %}
+  <footer class="card-foot">
+    <a href="{{ R }}/r/{{ r.id }}" class="stat"><b>{{ r.me_too }}</b> vecino{{ 's' if r.me_too != 1 }} lo reclama{{ 'n' if r.me_too != 1 }}</a>
+    <a href="{{ R }}/r/{{ r.id }}#comentarios" class="stat"><b>{{ r.comments or 0 }}</b> comentario{{ 's' if (r.comments or 0) != 1 }}</a>
+    <a href="{{ R }}/r/{{ r.id }}" class="btn small-btn {{ 'vial' if r.status == 'abierto' }}">{{ 'A mí también' if r.status == 'abierto' else 'Ver' }}</a>
+  </footer>
+</article>

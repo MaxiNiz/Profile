@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Novedades — Che, Vecino{% endblock %}
+{% block content %}
+<h1>Novedades</h1>
+{% if not me.zone_lat %}
+<p class="note">Elegí <a href="{{ R }}/perfil#zona">tu zona</a> y te avisamos acá cuando un vecino reporta algo cerca tuyo.</p>
+{% endif %}
+{% if items %}
+<ul class="notif">
+  {% for it in items %}
+  <li class="{{ 'is-new' if it.new }}">
+    <a href="{{ R }}/r/{{ it.report_id }}{{ '#comentarios' if it.kind == 'comment' }}">
+      {{ ico(it.category) }}
+      <span>
+        {% if it.kind == 'comment' %}
+        <strong>@{{ it.username }}</strong> comentó tu reporte de {{ CATEGORIES[it.category].name|lower }}: “{{ it.body|truncate(90) }}”
+        {% elif it.kind == 'resolved' %}
+        <strong>¡Lo arreglaron!</strong> Tu reporte de {{ CATEGORIES[it.category].name|lower }} figura como resuelto.
+        {% else %}
+        <strong>Nuevo en tu zona:</strong> {{ CATEGORIES[it.category].name|lower }}{% if it.address %} en {{ it.address }}{% endif %}.
+        {% endif %}
+        <span class="small muted">{{ ago(it.created_at) }}</span>
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">Por ahora no hay novedades. Cuando alguien comente tus reportes o reporte algo en tu zona, aparece acá.</p>
+{% endif %}
+{% endblock %}

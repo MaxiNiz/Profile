@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Panel de visitas{% endblock %}
+{% macro tabla(titulo, filas, vacio="Sin datos todavía.") %}
+<div class="panel-bloque">
+    <h2 class="panel-h">{{ titulo }}</h2>
+    {% if filas %}
+    <table class="panel-tabla">
+        {% for f in filas %}
+        <tr>
+            <td class="panel-nombre">{{ f.nombre }}</td>
+            <td class="panel-barra-celda"><span class="panel-barra" style="width:{{ f.pct }}%"></span></td>
+            <td class="panel-num">{{ f.valor }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}<p class="text-muted-2 small mb-0">{{ vacio }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h1 class="h3 mb-0">Panel de visitas</h1>
+            <div class="d-flex gap-2 align-items-center">
+                <nav class="panel-rango" aria-label="Período">
+                    {% for d in [7, 30, 90, 180] %}
+                    <a href="/panel?dias={{ d }}" {% if d == dias %}aria-current="page"{% endif %}>{{ d }} días</a>
+                    {% endfor %}
+                </nav>
+                <form method="post" action="/panel/salir"><button class="btn btn-sm btn-ghost" type="submit">Salir</button></form>
+            </div>
+        </div>
+
+        <div class="panel-kpis">
+            <div><span class="panel-kpi">{{ total_visitas }}</span><span class="panel-kpi-txt">páginas vistas</span></div>
+            <div><span class="panel-kpi">{{ total_personas }}</span><span class="panel-kpi-txt">visitantes (suma de únicos por día)</span></div>
+            {% for nombre, valor in uso.items() %}
+            <div><span class="panel-kpi">{{ valor }}</span><span class="panel-kpi-txt">{{ nombre }}</span></div>
+            {% endfor %}
+        </div>
+
+        <div class="panel-bloque">
+            <h2 class="panel-h">Visitas por día</h2>
+            <div class="panel-grafico" role="img" aria-label="Visitas por día en los últimos {{ dias }} días">
+                {% for d in serie %}
+                <div class="panel-col" tabindex="0">
+                    <span class="panel-col-barra" style="height:{{ (100 * d.visitas / maximo)|round(1) }}%"></span>
+                    <span class="panel-tip">{{ d.dia[8:10] }}/{{ d.dia[5:7] }}: {{ d.visitas }} vistas · {{ d.personas }} personas</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="panel-eje"><span>{{ serie[0].dia[8:10] }}/{{ serie[0].dia[5:7] }}</span><span>máx. {{ maximo }} por día</span><span>hoy</span></div>
+            <details class="mt-2"><summary class="small">Ver como tabla</summary>
+                <table class="panel-tabla mt-2">{% for d in serie|reverse %}{% if d.visitas %}<tr><td>{{ d.dia }}</td><td class="panel-num">{{ d.visitas }} vistas</td><td class="panel-num">{{ d.personas }} personas</td></tr>{% endif %}{% endfor %}</table>
+            </details>
+        </div>
+
+        <div class="panel-grid">
+            {{ tabla("Páginas", paginas) }}
+            {{ tabla("De dónde llegaron", origenes) }}
+            {{ tabla("Links con etiqueta ?ref=", refs, "Todavía nadie entró con un link etiquetado. Compartí, por ejemplo, tu-sitio/?ref=linkedin") }}
+            {{ tabla("Países", paises) }}
+            {{ tabla("Idioma del navegador", idiomas) }}
+            {{ tabla("Dispositivo", dispositivos) }}
+        </div>
+
+        <div class="panel-bloque">
+            <h2 class="panel-h">¿Les sirvió?</h2>
+            <table class="panel-tabla">
+                <tr><th>Herramienta</th><th class="panel-num">Sí</th><th class="panel-num">No</th></tr>
+                {% for o in opiniones_resumen %}<tr><td>{{ o.nombre }}</td><td class="panel-num">{{ o.si }}</td><td class="panel-num">{{ o.no }}</td></tr>{% endfor %}
+            </table>
+            <h3 class="panel-h mt-3">Comentarios</h3>
+            {% for c in comentarios %}
+            <blockquote class="panel-comentario">
+                <p class="mb-1">{{ c.comentario }}</p>
+                <footer class="small text-muted-2"><i class="bi {{ 'bi-hand-thumbs-up' if c.util else 'bi-hand-thumbs-down' }} me-1"></i>{{ nombres_herramientas.get(c.herramienta, c.herramienta) }} · {{ (c.fecha|string)[:10] }}</footer>
+            </blockquote>
+            {% else %}<p class="text-muted-2 small mb-0">Sin comentarios todavía.</p>{% endfor %}
+        </div>
+        <p class="small text-muted-2">Sin cookies ni IPs: los visitantes únicos se cuentan por día con un hash que no se puede revertir. Las visitas se borran a los 180 días. Los bots y los navegadores con «no rastrear» no se cuentan.</p>
+    </div>
+</section>
+{% endblock %}
