@@ -332,3 +332,5 @@ input:focus { border-color: var(--tinta); outline: none; }
 .push-box p { margin: 0; color: #DCE6F3; max-width: 52ch; }
 .push-box [data-push-state] { margin-top: .4rem; color: #9FB4D0; }
 .band > .push-box { margin: 0; }
+.push-box .ghost-light { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.35); margin-left: .4rem; }
+.push-box .ghost-light[hidden] { display: none; }

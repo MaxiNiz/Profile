@@ -763,6 +763,14 @@ def delete_push(endpoint: str) -> None:
         c.execute(_sql(f"DELETE FROM {_t('push_subs')} WHERE endpoint = ?"), (endpoint,))
 
 
+def get_push(endpoint: str) -> dict | None:
+    if not PUSH_READY:
+        return None
+    with conn() as c:
+        return _row(c.execute(_sql(f"SELECT endpoint, p256dh, auth FROM {_t('push_subs')} WHERE endpoint = ?"),
+                              (endpoint,)).fetchone())
+
+
 def has_push(device_key: str | None) -> bool:
     if not device_key or not PUSH_READY:
         return False

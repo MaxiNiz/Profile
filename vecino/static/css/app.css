@@ -517,3 +517,5 @@ main { max-width: 1120px; }
                    -webkit-mask: var(--bell) center / contain no-repeat; mask: var(--bell) center / contain no-repeat; }
 .push-box { --bell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1z'/%3E%3C/svg%3E"); }
 .push-box [data-push][aria-pressed="true"] { background: transparent; color: var(--blanco); border: 2px solid #5B6068; }
+.push-box .ghost-light { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.35); margin-left: .4rem; }
+.push-box .ghost-light[hidden] { display: none; }

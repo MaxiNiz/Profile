@@ -318,6 +318,14 @@ def delete_push(endpoint: str) -> None:
         c.execute(_sql("DELETE FROM vota_push_subs WHERE endpoint = ?"), (endpoint,))
 
 
+def get_push(endpoint: str) -> dict | None:
+    if not PUSH_READY:
+        return None
+    with conn() as c:
+        row = c.execute(_sql("SELECT endpoint, p256dh, auth FROM vota_push_subs WHERE endpoint = ?"), (endpoint,)).fetchone()
+    return dict(row) if row else None
+
+
 def all_push(limit: int = 20000) -> list[dict]:
     if not PUSH_READY:
         return []

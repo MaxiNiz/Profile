@@ -51,6 +51,7 @@
       el.textContent = texts[state] || "";
       el.hidden = !texts[state];
     });
+    document.querySelectorAll("[data-push-test]").forEach((b) => { b.hidden = state !== "on"; });
     document.querySelectorAll("[data-push-box]").forEach((el) => {
       // La caja de invitación se esconde si ya están activados (salvo en el perfil, que muestra el estado).
       el.hidden = (state === "on" && !el.hasAttribute("data-push-keep")) || state === "unsupported";
@@ -96,6 +97,22 @@
       paint("error");
     }
   }
+
+  document.addEventListener("click", async (ev) => {
+    const t = ev.target.closest("[data-push-test]");
+    if (!t) return;
+    ev.preventDefault();
+    t.disabled = true;
+    try {
+      const reg = await registration();
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (sub) await post("/push/prueba", { endpoint: sub.endpoint });
+      t.textContent = "Enviado: tiene que llegar en unos segundos";
+    } catch (e) {
+      t.textContent = "No se pudo enviar. Desactivá y volvé a activar los avisos.";
+    }
+    setTimeout(() => { t.disabled = false; t.textContent = t.dataset.label || "Mandarme un aviso de prueba"; }, 6000);
+  });
 
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-push]");

@@ -566,6 +566,12 @@ def test_push_avisos(monkeypatch):
     notify.resolved(report)
     assert {e for e, _ in sent} == {"https://push.example.com/owner", "https://push.example.com/other"}
 
+    # Aviso de prueba: solo a quien lo pide
+    sent.clear()
+    assert owner.post("/push/prueba", json={"endpoint": "https://push.example.com/owner"}).status_code == 204
+    assert [e for e, _ in sent] == ["https://push.example.com/owner"]
+    assert owner.post("/push/prueba", json={"endpoint": "https://push.example.com/nadie"}).status_code == 404
+
     # Baja
     owner.post("/push/baja", json={"endpoint": "https://push.example.com/owner"})
     assert db.push_for_user(db.get_user_by_name("duenia")["id"]) == []

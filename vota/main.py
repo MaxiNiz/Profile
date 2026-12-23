@@ -244,6 +244,24 @@ async def push_subscribe(request: Request):
     return Response(status_code=204)
 
 
+@app.post("/push/prueba")
+async def push_test(request: Request):
+    """Aviso de prueba solo para quien lo pide."""
+    if not push_ready():
+        raise HTTPException(404, "Los avisos no están activados en este servidor.")
+    create_limiter.check(request)
+    try:
+        endpoint = str((await request.json())["endpoint"])[:1000]
+    except Exception:
+        raise HTTPException(400, "Falta la suscripción.")
+    sub = db.get_push(endpoint)
+    if not sub:
+        raise HTTPException(404, "Este dispositivo no tiene los avisos activados.")
+    pushkit.send([sub], {"title": "¡Funciona! 🎉", "body": "Así te vamos a avisar cuando arranque la Liga.",
+                         "url": f"{root(request)}/liga", "tag": "prueba"}, on_gone=db.delete_push)
+    return Response(status_code=204)
+
+
 @app.post("/push/baja")
 async def push_unsubscribe(request: Request):
     origin = request.headers.get("origin")

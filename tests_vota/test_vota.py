@@ -380,11 +380,13 @@ def test_last_week_champion(client, monkeypatch):
     today = (main.datetime.now(main.timezone.utc) - main.timedelta(hours=3)).date()
     prev = real(today - timedelta(days=7))
     db.ensure_challenge(prev, "Votá Informado", main.liga_ids(prev))
-    db.save_play(prev, "CampeonX", 9, 1200, 80)
+    import uuid
+    alias = "Campeon" + uuid.uuid4().hex[:5]       # único: en Postgres la base persiste entre corridas
+    db.save_play(prev, alias, 10, 999999, 80)
     db._home_cache.clear()
-    assert "CampeonX" in client.get("/").text
+    assert alias in client.get("/").text
     liga = client.get("/liga").text
-    assert "Campeón de la semana pasada: CampeonX" in liga
+    assert f"Campeón de la semana pasada: {alias}" in liga
     r = client.get("/liga/campeon.png")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png"
 
@@ -410,5 +412,8 @@ def test_push_liga(client, monkeypatch):
     main.liga_push_job(tuesday)                                      # martes: nada
     assert len(sent) == 1 and sent[0][1]["title"] == "Arrancó la Liga de la semana" and sent[0][0] >= 1
     assert sent[0][1]["url"].endswith("/liga")
+    sent.clear()
+    assert client.post("/push/prueba", json={"endpoint": sub["endpoint"]}).status_code == 204
+    assert sent and sent[0][1]["tag"] == "prueba"
     client.post("/push/baja", json={"endpoint": sub["endpoint"]})
     assert all(s["endpoint"] != sub["endpoint"] for s in db.all_push())

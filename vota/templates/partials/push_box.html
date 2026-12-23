@@ -5,6 +5,7 @@
     <p>Te avisamos el lunes cuando arranca y el domingo antes del cierre. Dos avisos por semana, nada más.</p>
     <p class="small" data-push-state hidden></p>
   </div>
+  {% if push_keep %}<button class="btn ghost-light" type="button" data-push-test hidden>Mandarme un aviso de prueba</button>{% endif %}
   <button class="btn sol" type="button" data-push data-on-label="Avisame" data-off-label="Desactivar avisos">Avisame</button>
 </section>
 {% endif %}

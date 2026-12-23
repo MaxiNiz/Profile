@@ -10,6 +10,7 @@ credentials*.json
 # Solo la carpeta data/ de la RAÍZ (bases SQLite y fotos de prueba).
 # OJO: vota/data/ y vecino/data/ SÍ se suben: tienen las preguntas y los reclamos iniciales.
 /data/
+/respaldos/
 *.db
 *.db-shm
 *.db-wal
