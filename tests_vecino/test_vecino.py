@@ -589,3 +589,11 @@ def test_push_apagado_sin_claves(monkeypatch):
 def test_aviso_de_prueba_apagado_en_produccion(monkeypatch):
     monkeypatch.delenv("PUSH_PRUEBA", raising=False)
     assert client().post("/push/prueba", json={"endpoint": "https://push.example.com/x"}).status_code == 404
+
+
+def test_reclamos_de_diarios_con_fecha_de_la_nota():
+    from datetime import datetime, timezone
+    from vecino import seed
+    assert seed.since("octubre de 2026") == datetime(2026, 10, 31, 15, 0, tzinfo=timezone.utc)
+    assert seed.since("sin fecha") is None
+    assert seed.since("diciembre de 2099") <= datetime.now(timezone.utc)

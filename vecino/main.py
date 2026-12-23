@@ -78,13 +78,14 @@ def _initial_load_if_empty() -> None:
     def work():
         if need_seed:
             seed.main()
+        try:
+            fixed = seed.fix_dates()
+            if fixed:
+                log.info("Reclamos de los diarios con la fecha de la nota: %s", fixed)
+        except Exception as exc:
+            log.warning("No se pudieron corregir las fechas de los reclamos de los diarios: %s", exc)
         fill_places()
     threading.Thread(target=work, daemon=True, name="carga-inicial").start()
-    return
-    import threading
-
-    from vecino import seed
-    threading.Thread(target=seed.main, daemon=True, name="carga-inicial").start()
 
 
 @asynccontextmanager

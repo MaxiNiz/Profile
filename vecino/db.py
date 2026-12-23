@@ -645,6 +645,12 @@ def report_by_source(url: str) -> dict | None:
         return _row(c.execute(_sql(f"SELECT * FROM {_t('reports')} WHERE source_url = ?"), (url,)).fetchone())
 
 
+def set_created(rid: str, when: datetime) -> None:
+    with conn() as c:
+        c.execute(_sql(f"UPDATE {_t('reports')} SET created_at = ? WHERE id = ?"), (_ts(when), rid))
+    cache.clear("home:")
+
+
 def set_source(rid: str, name: str, url: str) -> None:
     with conn() as c:
         c.execute(_sql(f"UPDATE {_t('reports')} SET source_name = ?, source_url = ? WHERE id = ?"), (name, url, rid))
