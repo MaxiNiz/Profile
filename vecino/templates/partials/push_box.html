@@ -7,7 +7,7 @@
     <p class="small">{{ push_text }}</p>
     <p class="small muted" data-push-state hidden></p>
     <button class="btn vial" type="button" data-push>Activar avisos</button>
-    {% if push_keep %}<button class="btn ghost-light" type="button" data-push-test hidden>Mandarme un aviso de prueba</button>{% endif %}
+    {% if push_keep and PUSH_TEST %}<button class="btn ghost-light" type="button" data-push-test hidden>Mandarme un aviso de prueba</button>{% endif %}
   </div>
 </section>
 {% endif %}

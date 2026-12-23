@@ -4,9 +4,10 @@
     /vota       -> Votá Informado (paquete vota/)
     /vecino     -> Che Vecino (paquete vecino/)
 
-Con dominio propio, cada app responde en la raíz de su dominio:
-    VOTA_HOSTS=votainformado.com.ar,www.votainformado.com.ar
-    VECINO_HOSTS=chevecino.com.ar,www.chevecino.com.ar
+Con dominio propio, cada app responde en la raíz de su subdominio y las rutas viejas redirigen:
+    SITIO_URL=https://wwdesarrollo.com.ar
+    VOTA_HOSTS=vota.wwdesarrollo.com.ar         (/vota/liga  -> https://vota.wwdesarrollo.com.ar/liga)
+    VECINO_HOSTS=vecino.wwdesarrollo.com.ar     (/vecino/... -> https://vecino.wwdesarrollo.com.ar/...)
 
 Cada app conserva sus middlewares, su política de seguridad (CSP), sus cookies y su base de datos.
 """
@@ -25,8 +26,10 @@ if _ENV.exists() and os.getenv("IGNORAR_DOTENV") != "1":
 
 from starlette.applications import Starlette
 from starlette.responses import RedirectResponse
-from starlette.routing import Host, Mount, Route
+from starlette.routing import Host, Mount, Route, Router
+from starlette.staticfiles import StaticFiles
 
+import marcas
 import seo
 from app.main import app as perfil_app
 from vecino.main import app as vecino_app
@@ -54,18 +57,45 @@ def _con_barra(request):
     return RedirectResponse(url.replace(path=url.path + "/"), status_code=308)
 
 
+def _a_subdominio(host: str, prefix: str):
+    """/vota/liga en el dominio principal -> https://vota.dominio/liga (301, conserva los parámetros)."""
+    def redirect(request):
+        rest = request.url.path[len(prefix):] or "/"
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"https://{host}{rest}{query}", status_code=301)
+    return redirect
+
+
+def _comunes() -> list:
+    """Rutas que existen en todos los dominios: buscadores e íconos de redes."""
+    out = [Route("/robots.txt", seo.robots, methods=["GET", "HEAD"]),
+           Route("/sitemap.xml", seo.sitemap, methods=["GET", "HEAD"])]
+    if marcas.DIR.is_dir():
+        out.append(Mount(marcas.URL_PREFIX, app=StaticFiles(directory=marcas.DIR), name="marcas"))
+    return out
+
+
+def _app_de_subdominio(sub) -> Router:
+    return Router(routes=_comunes() + [Mount("", app=sub)])
+
+
+VOTA_HOSTS, VECINO_HOSTS = _hosts("VOTA_HOSTS"), _hosts("VECINO_HOSTS")
+
+
+def _rutas_de(prefix: str, sub, hosts: list[str]) -> list:
+    if hosts:   # con subdominio: las direcciones viejas siguen funcionando, pero redirigen
+        go = _a_subdominio(hosts[0], prefix)
+        return [Route(prefix, go, methods=["GET", "HEAD"]), Route(prefix + "/{rest:path}", go, methods=["GET", "HEAD"])]
+    return [Route(prefix, _con_barra, methods=["GET", "HEAD"]), Mount(prefix, app=sub)]
+
+
 routes = (
-    [Host(h, app=vota_app) for h in _hosts("VOTA_HOSTS")]
-    + [Host(h, app=vecino_app) for h in _hosts("VECINO_HOSTS")]
-    + [
-        Route("/robots.txt", seo.robots, methods=["GET", "HEAD"]),
-        Route("/sitemap.xml", seo.sitemap, methods=["GET", "HEAD"]),
-        Route("/vota", _con_barra, methods=["GET", "HEAD"]),
-        Route("/vecino", _con_barra, methods=["GET", "HEAD"]),
-        Mount("/vota", app=vota_app),
-        Mount("/vecino", app=vecino_app),
-        Mount("", app=perfil_app),
-    ]
+    [Host(h, app=_app_de_subdominio(vota_app)) for h in VOTA_HOSTS]
+    + [Host(h, app=_app_de_subdominio(vecino_app)) for h in VECINO_HOSTS]
+    + _comunes()
+    + _rutas_de("/vota", vota_app, VOTA_HOSTS)
+    + _rutas_de("/vecino", vecino_app, VECINO_HOSTS)
+    + [Mount("", app=perfil_app)]
 )
 
 app = Starlette(routes=routes, lifespan=lifespan)

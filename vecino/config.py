@@ -55,4 +55,4 @@ INITIAL_LOAD = os.getenv("VECINO_CARGA_INICIAL", "1") != "0"
 
 # Firma de desarrollo que se muestra al pie.
 DEV_NAME = os.getenv("DESARROLLO_NOMBRE", "William Wilson")
-DEV_URL = os.getenv("DESARROLLO_URL", "/")
+DEV_URL = os.getenv("DESARROLLO_URL") or (os.getenv("SITIO_URL") or "").rstrip("/") + "/"

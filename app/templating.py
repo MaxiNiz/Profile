@@ -22,6 +22,21 @@ templates.env.filters["ars"] = formato_pesos
 # Etiquetas para Google (URL canónica, verificación de Search Console). Ver seo.py.
 __import__("seo").install(templates)
 
+
+def _version_archivos() -> str:
+    """Hash corto de los estilos y scripts propios: cambia la URL cuando cambian (el celular no usa uno viejo)."""
+    import hashlib
+    from pathlib import Path
+    h = hashlib.sha256()
+    for f in sorted(Path("app/static").glob("css/*.css")) + sorted(Path("app/static").glob("js/*.js")):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+ASSET_V = _version_archivos()
+templates.env.globals["PV"] = ASSET_V
+templates.env.globals["APP_URL"] = __import__("seo").app_url
+
 # Starlette cambió la firma de TemplateResponse:
 #   < 0.29     -> TemplateResponse(name, context, ...)   (context debe incluir "request")
 #   0.29 - 0.x -> TemplateResponse(*args, **kwargs)      (acepta las dos)

@@ -382,7 +382,8 @@ def test_last_week_champion(client, monkeypatch):
     db.ensure_challenge(prev, "Votá Informado", main.liga_ids(prev))
     import uuid
     alias = "Campeon" + uuid.uuid4().hex[:5]       # único: en Postgres la base persiste entre corridas
-    db.save_play(prev, alias, 10, 999999, 80)
+    import time
+    db.save_play(prev, alias, 10, int(time.time()), 1)    # siempre el puntaje más alto de la semana
     db._home_cache.clear()
     assert alias in client.get("/").text
     liga = client.get("/liga").text
@@ -398,6 +399,7 @@ def test_push_liga(client, monkeypatch):
     pub, priv = pushkit.generate_keys()
     monkeypatch.setenv("VAPID_PUBLIC_KEY", pub)
     monkeypatch.setenv("VAPID_PRIVATE_KEY", priv)
+    monkeypatch.setenv("PUSH_PRUEBA", "1")
     sent = []
     monkeypatch.setattr(pushkit, "send", lambda subs, payload, on_gone=None, wait=False: sent.append((len(subs), payload)))
     assert "push.js" in client.get("/").text

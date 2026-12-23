@@ -16,7 +16,7 @@ from vecino.categories import CATEGORIES
 
 log = logging.getLogger("vecino.push")
 # Prefijo de la app (/vecino). Se toma del último pedido; los avisos programados no tienen pedido propio.
-ROOT = os.getenv("VECINO_PREFIJO", "/vecino")
+ROOT = os.getenv("VECINO_PREFIJO", "" if os.getenv("VECINO_HOSTS") else "/vecino")
 
 
 def ready() -> bool:

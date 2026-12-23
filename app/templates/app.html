@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Descargá la app · Maximiliano Niz{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container app-pagina">
+    <div class="app-hero-perfil">
+      <img src="/static/icons/icon-192.png" alt="" width="96" height="96">
+      <div>
+        <h1>Mis herramientas en tu celular</h1>
+        <p class="section-lead mb-3">El Mini-SOC, el divisor de gastos y el match de películas desde un ícono en tu pantalla. Gratis, sin tienda, y se actualiza sola.</p>
+        <button class="btn btn-brand" type="button" data-app-download><i class="bi bi-download me-1"></i>Descargar la app</button>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-2">
+      <div class="col-md-6">
+        <div class="caja-app">
+          <h2>Android</h2>
+          <ol>
+            <li>Abrí esta página en Chrome.</li>
+            <li>Tocá "Descargar la app" o el menú ⋮ y después "Instalar aplicación".</li>
+            <li>El ícono queda en tu pantalla de inicio.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="caja-app">
+          <h2>iPhone</h2>
+          <ol>
+            <li>Abrí esta página en Safari.</li>
+            <li>Tocá Compartir (el cuadrado con la flecha hacia arriba).</li>
+            <li>Elegí "Agregar a inicio" y después "Agregar".</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="caja-app caja-qr mt-3">
+      <img src="/app/qr.svg" alt="Código QR para abrir esta página en el celular" width="148" height="148">
+      <div>
+        <h2>¿Estás en la computadora?</h2>
+        <p class="mb-0">Apuntá la cámara del celular al código y tocá "Descargar la app". Para instalarla en la computadora, abrí esta página en Chrome o Edge y tocá el mismo botón.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

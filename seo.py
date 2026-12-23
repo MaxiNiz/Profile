@@ -1,42 +1,60 @@
-"""Lo que lee Google: /robots.txt y /sitemap.xml para las tres apps del servicio.
+"""Lo que lee Google: /robots.txt, /sitemap.xml y la URL canónica de cada página.
 
-El sitemap lista las páginas públicas del perfil, de Votá Informado y de Che Vecino, y además cada reclamo
-visible de Che Vecino (cada uno es una página propia que Google puede mostrar cuando alguien busca
-"bache calle tal Resistencia").
+Funciona igual con rutas (/vota, /vecino) o con subdominios (VOTA_HOSTS, VECINO_HOSTS): cada dominio
+publica su propio sitemap con sus páginas. El de Che Vecino incluye cada reclamo visible (cada uno es una
+página propia que Google puede mostrar cuando alguien busca "bache calle tal Resistencia").
 
-SITIO_URL (opcional): la dirección pública, por ejemplo https://maxiniz.ar. Sin ella se usa la del pedido.
+SITIO_URL: dirección pública del sitio principal (por ejemplo https://wwdesarrollo.com.ar).
 """
 from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 from xml.sax.saxutils import escape
 
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse, Response
 
 PERFIL = ["/", "/soc", "/gastos", "/peliculas", "/tokenizacion"]
-VOTA = ["/vota/", "/vota/liga", "/vota/desafio", "/vota/trivia", "/vota/pregunta-del-dia",
-        "/vota/quien-decide", "/vota/glosario", "/vota/app"]
-VECINO = ["/vecino/", "/vecino/mapa", "/vecino/reclamados", "/vecino/barrios", "/vecino/app", "/vecino/privacidad"]
+VOTA = ["/", "/liga", "/desafio", "/trivia", "/pregunta-del-dia", "/quien-decide", "/glosario", "/app"]
+VECINO = ["/", "/mapa", "/reclamados", "/barrios", "/app", "/privacidad"]
 
-# Lo que no tiene sentido que aparezca en Google (paneles, formularios de cuenta, APIs, partidas en curso).
-PRIVADO = ["/panel", "/api/", "/grupo/", "/peliculas/sesion/", "/health",
-           "/vota/quiz", "/vota/resultado/", "/vota/push/",
-           "/vecino/admin", "/vecino/entrar", "/vecino/registrarme", "/vecino/perfil", "/vecino/novedades",
-           "/vecino/api/", "/vecino/push/", "/vecino/reportar", "/vecino/feed"]
+# Lo que no tiene sentido que aparezca en Google (paneles, cuentas, APIs, partidas en curso).
+PRIVADO_PERFIL = ["/panel", "/api/", "/grupo/", "/peliculas/sesion/", "/health"]
+PRIVADO_VOTA = ["/quiz", "/resultado/", "/push/", "/health"]
+PRIVADO_VECINO = ["/admin", "/entrar", "/registrarme", "/perfil", "/novedades", "/api/", "/push/", "/reportar",
+                  "/feed", "/health"]
+
+
+def _hosts(var: str) -> list[str]:
+    return [h.strip().lower() for h in os.getenv(var, "").split(",") if h.strip()]
+
+
+def _main_base() -> str:
+    return (os.getenv("SITIO_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+
+
+def _known_hosts() -> set[str]:
+    hosts = set(_hosts("VOTA_HOSTS")) | set(_hosts("VECINO_HOSTS"))
+    for u in (os.getenv("SITIO_URL"), os.getenv("RENDER_EXTERNAL_URL")):
+        if u:
+            hosts.add(urlparse(u.strip()).netloc.lower())
+    return hosts
 
 
 def base(request: Request) -> str:
-    """Dirección pública. Sale de la configuración (no del encabezado Host, que el visitante puede falsear)."""
-    env = (os.getenv("SITIO_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
-    if env:
-        return env
-    return f"{request.url.scheme}://{request.url.netloc}"
+    """Dirección pública del dominio del pedido. Solo se confía en el encabezado Host si es uno de los
+    dominios configurados (si no, cualquiera podría falsearlo y aparecer en los links)."""
+    host = request.url.netloc.lower()
+    if host in _known_hosts():
+        return f"https://{host}"
+    main = _main_base()
+    return main or f"{request.url.scheme}://{request.url.netloc}"
 
 
 def canonical(request: Request) -> str:
-    """URL canónica de la página: dirección pública + ruta completa (con /vota o /vecino), sin parámetros."""
+    """URL canónica: dirección pública + ruta completa (con /vota o /vecino si corresponde), sin parámetros."""
     root, path = request.scope.get("root_path", ""), request.scope.get("path", "/")
     if root and not path.startswith(root):   # según la versión de Starlette, path trae o no el prefijo
         path = root + path
@@ -50,8 +68,34 @@ def install(templates) -> None:
     templates.env.globals["GOOGLE_VERIF"] = os.getenv("GOOGLE_VERIFICACION", "").strip()
 
 
+def _site(request: Request) -> str:
+    host = request.url.netloc.lower()
+    if host in _hosts("VOTA_HOSTS"):
+        return "vota"
+    if host in _hosts("VECINO_HOSTS"):
+        return "vecino"
+    return "main"
+
+
+def _sections(request: Request) -> list[tuple[str, str, list[str], list[str]]]:
+    """(app, prefijo, páginas, privadas) que publica el dominio del pedido."""
+    site = _site(request)
+    if site == "vota":
+        return [("vota", "", VOTA, PRIVADO_VOTA)]
+    if site == "vecino":
+        return [("vecino", "", VECINO, PRIVADO_VECINO)]
+    out = [("perfil", "", PERFIL, PRIVADO_PERFIL)]
+    if not _hosts("VOTA_HOSTS"):
+        out.append(("vota", "/vota", VOTA, PRIVADO_VOTA))
+    if not _hosts("VECINO_HOSTS"):
+        out.append(("vecino", "/vecino", VECINO, PRIVADO_VECINO))
+    return out
+
+
 async def robots(request: Request) -> Response:
-    lines = ["User-agent: *", "Allow: /"] + [f"Disallow: {p}" for p in PRIVADO]
+    lines = ["User-agent: *", "Allow: /"]
+    for _, prefix, _, private in _sections(request):
+        lines += [f"Disallow: {prefix}{p}" for p in private]
     lines += ["", f"Sitemap: {base(request)}/sitemap.xml", ""]
     return PlainTextResponse("\n".join(lines), headers={"Cache-Control": "public, max-age=86400"})
 
@@ -85,14 +129,25 @@ async def sitemap(request: Request) -> Response:
     from starlette.concurrency import run_in_threadpool
 
     b = base(request)
-    items = [_url(b + p, prio="1.0" if p == "/" else "0.7", freq="weekly") for p in PERFIL]
-    items += [_url(b + p, prio="0.9" if p == "/vota/" else "0.7", freq="daily" if p in ("/vota/", "/vota/liga") else "weekly")
-              for p in VOTA]
-    items += [_url(b + p, prio="0.9" if p == "/vecino/" else "0.7", freq="hourly" if p == "/vecino/" else "daily")
-              for p in VECINO]
-    for rid, updated in await run_in_threadpool(_reports):
-        items.append(_url(f"{b}/vecino/r/{rid}", lastmod=updated, prio="0.5", freq="daily"))
+    items = []
+    for app, prefix, pages, _ in _sections(request):
+        for p in pages:
+            home = p == "/"
+            freq = {"perfil": "weekly", "vota": "daily" if p in ("/", "/liga") else "weekly",
+                    "vecino": "hourly" if home else "daily"}[app]
+            prio = "1.0" if (app == "perfil" and home) else ("0.9" if home else "0.7")
+            items.append(_url(b + prefix + p, prio=prio, freq=freq))
+        if app == "vecino":
+            for rid, updated in await run_in_threadpool(_reports):
+                items.append(_url(f"{b}{prefix}/r/{rid}", lastmod=updated, prio="0.5", freq="daily"))
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(items) + "\n</urlset>\n")
     return Response(xml, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
 
+
+def app_url(app: str) -> str:
+    """Dirección de una app para enlazarla desde otra (subdominio si está configurado; si no, la ruta)."""
+    hosts = _hosts("VOTA_HOSTS" if app == "vota" else "VECINO_HOSTS")
+    if hosts:
+        return f"https://{hosts[0]}/"
+    return f"{_main_base()}/{app}/"

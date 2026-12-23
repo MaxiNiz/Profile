@@ -1,3 +1,4 @@
+import os
 """Che Vecino: mapa colaborativo de problemas del barrio (baches, calles anegadas, luz, agua, basurales)."""
 
 import json
@@ -159,6 +160,7 @@ def _ctx(request: Request) -> dict:
         "me": me,
         "unread": _unread(me),
         "PUSH_KEY": pushkit.public_key() if notify.ready() else "",
+        "PUSH_TEST": os.getenv("PUSH_PRUEBA") == "1",
     }
 
 
@@ -174,6 +176,7 @@ def _unread(me: dict | None) -> int:
 templates = Jinja2Templates(directory=BASE_DIR / "templates", context_processors=[_ctx])
 # Etiquetas para Google (URL canónica, verificación de Search Console). Ver seo.py.
 __import__("seo").install(templates)
+__import__("marcas").install(templates)
 
 
 def page(request: Request, name: str, status_code: int = 200, **ctx):
@@ -843,6 +846,8 @@ async def push_subscribe(request: Request):
 
 @app.post("/push/prueba")
 async def push_test(request: Request):
+    if os.getenv("PUSH_PRUEBA") != "1":           # solo en desarrollo
+        raise HTTPException(404, "No encontrado.")
     """Manda un aviso de prueba solo a la suscripción de quien lo pide (para comprobar que llegan)."""
     if not notify.ready():
         raise HTTPException(404, "Los avisos no están activados en este servidor.")

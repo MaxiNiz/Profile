@@ -180,7 +180,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     if (isStandalone()) document.querySelectorAll("[data-app-download]").forEach((b) => (b.hidden = true));
     // El aviso aparece solo: en Android cuando el navegador confirma que se puede instalar; en iPhone siempre.
-    setTimeout(() => {
+    // data-auto="0": no se ofrece sola, solo con el botón (para el perfil, que leen reclutadores).
+    if (me.dataset.auto !== "0") setTimeout(() => {
       if (!shouldAsk() || sheet) return;
       if (deferred || isIOS) open(false);
     }, DELAY);

@@ -34,7 +34,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--papel); color: var(--texto); font: 400 1.0625rem/1.6 var(--body); }
 a { color: var(--tinta-2); text-underline-offset: 3px; }
-img { max-width: 100%; display: block; }
+img { max-width: 100%; height: auto; display: block; }
 :focus-visible { outline: 3px solid var(--sol); outline-offset: 2px; border-radius: 6px; }
 h1, h2, h3 { font-family: var(--display); color: var(--tinta); margin: 0 0 .45em; }
 h1 { font-weight: 800; font-size: clamp(2.2rem, 6.4vw, 3.9rem); line-height: 1.02; letter-spacing: -0.025em; }
@@ -334,3 +334,7 @@ input:focus { border-color: var(--tinta); outline: none; }
 .band > .push-box { margin: 0; }
 .push-box .ghost-light { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.35); margin-left: .4rem; }
 .push-box .ghost-light[hidden] { display: none; }
+
+/* Ícono oficial de cada red (si está en marcas/) al lado del nombre */
+.sh { gap: .45rem; }
+.sh-ico { width: 20px; height: 20px; flex: none; object-fit: contain; }

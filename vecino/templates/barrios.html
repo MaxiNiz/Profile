@@ -31,7 +31,7 @@
   <p class="empty">Todavía no hay datos suficientes. Los barrios aparecen a medida que se ubican los reclamos.</p>
   {% endif %}
   <div class="share-row">
-    <a class="sh sh-wa" href="https://wa.me/?text={{ ('¿Qué barrio reclama más en el Chaco? Mirá el ranking de Che, Vecino ' ~ request.url)|urlencode }}" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+    <a class="sh sh-wa" href="https://wa.me/?text={{ ('¿Qué barrio reclama más en el Chaco? Mirá el ranking de Che, Vecino ' ~ canonical(request))|urlencode }}" target="_blank" rel="noopener">{{ marca('whatsapp') }}Compartir por WhatsApp</a>
   </div>
 </div>
 {% endblock %}

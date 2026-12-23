@@ -59,3 +59,8 @@ services:
         sync: false
       - key: SITIO_URL           # opcional: https://tu-dominio cuando lo tengas
         sync: false
+      # ---------- Subdominios (cuando estén apuntados en Cloudflare)
+      - key: VOTA_HOSTS          # vota.wwdesarrollo.com.ar
+        sync: false
+      - key: VECINO_HOSTS        # vecino.wwdesarrollo.com.ar
+        sync: false

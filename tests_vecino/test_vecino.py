@@ -529,6 +529,7 @@ def test_push_avisos(monkeypatch):
     pub, priv = pushkit.generate_keys()
     monkeypatch.setenv("VAPID_PUBLIC_KEY", pub)
     monkeypatch.setenv("VAPID_PRIVATE_KEY", priv)
+    monkeypatch.setenv("PUSH_PRUEBA", "1")
     sent = []
     monkeypatch.setattr(pushkit, "_sender", lambda sub, payload: sent.append((sub["endpoint"], payload)) or 201)
     monkeypatch.setattr(pushkit, "send", lambda subs, payload, on_gone=None, wait=False:
@@ -583,3 +584,8 @@ def test_push_apagado_sin_claves(monkeypatch):
     c = client()
     assert "push.js" not in c.get("/").text
     assert c.post("/push/suscribir", json=_fake_sub("x")).status_code == 404
+
+
+def test_aviso_de_prueba_apagado_en_produccion(monkeypatch):
+    monkeypatch.delenv("PUSH_PRUEBA", raising=False)
+    assert client().post("/push/prueba", json={"endpoint": "https://push.example.com/x"}).status_code == 404

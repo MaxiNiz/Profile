@@ -32,9 +32,11 @@
   <button class="btn dark block" type="button" data-share hidden
           data-url="{{ share_url }}" data-text="{{ share_text }}" data-image="{{ card_url }}">Compartir</button>
   <div class="share-row" role="group" aria-label="Compartir en">
-    <a class="sh sh-wa" href="{{ wa_url }}" target="_blank" rel="noopener">WhatsApp</a>
-    <a class="sh sh-fb" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" target="_blank" rel="noopener">Facebook</a>
-    <a class="sh sh-x" href="https://x.com/intent/tweet?text={{ share_text|urlencode }}&url={{ share_url|urlencode }}" target="_blank" rel="noopener">X</a>
+    <a class="sh sh-wa" href="{{ wa_url }}" target="_blank" rel="noopener">{{ marca('whatsapp') }}WhatsApp</a>
+    <a class="sh sh-fb" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" target="_blank" rel="noopener">{{ marca('facebook') }}Facebook</a>
+    <a class="sh sh-x" href="https://x.com/intent/tweet?text={{ share_text|urlencode }}&url={{ share_url|urlencode }}" target="_blank" rel="noopener">{{ marca('x') }}X</a>
+    <a class="sh sh-tg" href="https://t.me/share/url?url={{ share_url|urlencode }}&text={{ share_text|urlencode }}" target="_blank" rel="noopener">{{ marca('telegram') }}Telegram</a>
+    <a class="sh sh-ig" href="{{ card_url }}" download="che-vecino.png" title="Descargá la imagen y subila a tu historia">{{ marca('instagram') }}Instagram</a>
     <button class="sh sh-link" type="button" data-copy="{{ share_url }}">Copiar link</button>
   </div>
 </div>

@@ -36,6 +36,23 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONTS / files[name]), size)
 
 
+def footer(d: ImageDraw.ImageDraw, y: int, left: str, right: str, x0: int, x1: int,
+           left_font: tuple[str, int], right_font: tuple[str, int], left_fill, right_fill) -> None:
+    """Texto a la izquierda y dirección a la derecha en la misma línea, sin que se pisen:
+    si no entran, achica el de la izquierda y, como último recurso, lo corta con '…'."""
+    rf = font(*right_font)
+    room = (x1 - x0) - rf.getlength(right) - 40
+    name, size = left_font
+    lf = font(name, size)
+    while lf.getlength(left) > room and size > 20:
+        size -= 1
+        lf = font(name, size)
+    while lf.getlength(left) > room and len(left) > 4:
+        left = left[:-2].rstrip() + "…"
+    d.text((x0, y), left, font=lf, fill=left_fill, anchor="lm")
+    d.text((x1, y), right, font=rf, fill=right_fill, anchor="rm")
+
+
 def level_for(correct: int, total: int) -> str:
     pct = correct * 100 / total if total else 0
     if pct >= 80:
@@ -144,8 +161,7 @@ def _render_cached(key: tuple, fmt: str, host: str) -> bytes:
         d.text((m - 6, 205), score, font=font("display", 210), fill=INK)
         row_y = _ballot_rows(d, m, 452, 640, r["correct"], r["total"], 0.85)
         d.line([(m, H - 92), (W - m, H - 92)], fill=LINE, width=2)
-        d.text((m, H - 50), invite_for(r), font=font("body-bold", 32), fill=INK, anchor="lm")
-        d.text((W - m, H - 50), host, font=font("body", 28), fill=MUTED, anchor="rm")
+        footer(d, H - 50, invite_for(r), host, m, W - m, ("body-bold", 32), ("body", 28), INK, MUTED)
         stamp = _stamp(level_for(r["correct"], r["total"]), 1.0)
         img.paste(stamp, (W - m - stamp.width + 10, 210), stamp)
         if r["mode"] in ("desafio", "liga"):
@@ -214,13 +230,14 @@ def champion_card(alias: str, points: int, correct: int, total: int, week: str, 
     d.text((m, 128), f"Liga semanal · {week}", font=font("body-bold", 30), fill="#9FB4D0")
     d.text((m, 210), "CAMPEÓN", font=font("display", 120), fill=SOL)
     f = font("display", 84)
-    name = alias if f.getlength(alias) < W - 2 * m else alias[:14] + "…"
+    name, room = alias, W - 2 * m - 380          # deja lugar al trofeo
+    while f.getlength(name) > room and len(name) > 3:
+        name = name[:-2] + "…"
     d.text((m, 340), name, font=f, fill="#FFFFFF")
     d.text((m, 455), f"{points} puntos · {correct}/{total} correctas", font=font("display-semi", 44), fill="#DCE6F3")
     d.line([(m, H - 92), (W - m, H - 92)], fill="#2A4A78", width=2)
-    d.text((m, H - 50), "¿Sabés qué hizo cada gobierno? Jugá la liga de esta semana", font=font("body-bold", 30),
-           fill=SOL, anchor="lm")
-    d.text((W - m, H - 50), host, font=font("body", 26), fill="#9FB4D0", anchor="rm")
+    footer(d, H - 50, "¿Le ganás? Jugá la liga de esta semana", host, m, W - m, ("body-bold", 30), ("body", 26),
+           SOL, "#9FB4D0")
     # trofeo simple
     cx, cy = W - 230, 300
     d.pieslice([cx - 110, cy - 150, cx + 110, cy + 70], 0, 180, fill=SOL)

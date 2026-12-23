@@ -61,7 +61,7 @@ def asset_version(folder) -> str:
 
 
 ASSET_V = asset_version(BASE_DIR / "static")
-PUSH_ROOT = os.getenv("VOTA_PREFIJO", "/vota")   # para los avisos programados, que no tienen pedido propio
+PUSH_ROOT = os.getenv("VOTA_PREFIJO", "" if os.getenv("VOTA_HOSTS") else "/vota")   # para los avisos programados, que no tienen pedido propio
 
 
 def push_ready() -> bool:
@@ -74,13 +74,15 @@ def _root_ctx(request: Request) -> dict:
     PUSH_ROOT = request.scope.get("root_path", "")
     return {"R": request.scope.get("root_path", ""), "V": ASSET_V,
             "PUSH_KEY": pushkit.public_key() if push_ready() else "",
-            "DEV_NAME": os.getenv("DESARROLLO_NOMBRE", "William Wilson"), "DEV_URL": os.getenv("DESARROLLO_URL", "/")}
+            "PUSH_TEST": os.getenv("PUSH_PRUEBA") == "1",
+            "DEV_NAME": os.getenv("DESARROLLO_NOMBRE", "William Wilson"), "DEV_URL": os.getenv("DESARROLLO_URL") or (os.getenv("SITIO_URL") or "").rstrip("/") + "/"}
 
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates", context_processors=[_root_ctx])
 templates.env.globals["categories"] = questions.CATEGORIES
 # Etiquetas para Google (URL canónica, verificación de Search Console). Ver seo.py.
 __import__("seo").install(templates)
+__import__("marcas").install(templates)
 
 
 def _pct(stats: dict, idx: int) -> int:
@@ -246,6 +248,8 @@ async def push_subscribe(request: Request):
 
 @app.post("/push/prueba")
 async def push_test(request: Request):
+    if os.getenv("PUSH_PRUEBA") != "1":           # solo en desarrollo
+        raise HTTPException(404, "No encontrado.")
     """Aviso de prueba solo para quien lo pide."""
     if not push_ready():
         raise HTTPException(404, "Los avisos no están activados en este servidor.")

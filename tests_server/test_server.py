@@ -73,9 +73,13 @@ def test_host_routing(monkeypatch):
     monkeypatch.setenv("VECINO_HOSTS", "chevecino.com.ar")
     import importlib
     srv = importlib.reload(server)
-    with TestClient(srv.app, base_url="http://chevecino.com.ar") as c:
-        r = c.get("/")
-        assert "Che, Vecino" in r.text and 'href="/reportar"' in r.text  # en su dominio, sin prefijo
+    try:
+        with TestClient(srv.app, base_url="http://chevecino.com.ar") as c:
+            r = c.get("/")
+            assert "Che, Vecino" in r.text and 'href="/reportar"' in r.text  # en su dominio, sin prefijo
+    finally:
+        monkeypatch.delenv("VECINO_HOSTS")
+        importlib.reload(server)
 
 
 def test_static_assets_point_to_their_own_app():
@@ -115,3 +119,54 @@ def test_seo_robots_sitemap_y_canonical(monkeypatch):
     assert '<link rel="canonical" href="https://maxiniz.onrender.com/vecino/mapa">' in html
     assert "evil.example" not in html
     assert '"@type": "Person"' in c.get("/").text
+
+
+def test_subdominios(monkeypatch):
+    import importlib
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("SITIO_URL", "https://wwdesarrollo.com.ar")
+    monkeypatch.setenv("VOTA_HOSTS", "vota.wwdesarrollo.com.ar")
+    monkeypatch.setenv("VECINO_HOSTS", "vecino.wwdesarrollo.com.ar")
+    import server
+    srv = importlib.reload(server)
+    try:
+        TestClient(srv.app).__enter__()          # arranca las bases (lifespan)
+        c = TestClient(srv.app, base_url="https://wwdesarrollo.com.ar")
+        r = c.get("/vota/liga?x=1", follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == "https://vota.wwdesarrollo.com.ar/liga?x=1"
+        assert c.get("/vecino", follow_redirects=False).headers["location"] == "https://vecino.wwdesarrollo.com.ar/"
+        sm = c.get("/sitemap.xml").text
+        assert "https://wwdesarrollo.com.ar/</loc>" in sm and "/vota" not in sm
+        v = TestClient(srv.app, base_url="https://vota.wwdesarrollo.com.ar")
+        home = v.get("/")
+        assert home.status_code == 200
+        assert '<link rel="canonical" href="https://vota.wwdesarrollo.com.ar/">' in home.text
+        assert 'href="/static/' in home.text or 'src="/static/' in home.text          # sin prefijo /vota
+        assert "https://vota.wwdesarrollo.com.ar/liga</loc>" in v.get("/sitemap.xml").text
+        assert "Disallow: /quiz" in v.get("/robots.txt").text
+        assert v.get("/manifest.webmanifest").json()["start_url"].startswith("/")
+        n = TestClient(srv.app, base_url="https://vecino.wwdesarrollo.com.ar")
+        assert n.get("/").status_code == 200 and n.get("/mapa").status_code == 200
+        assert "https://vecino.wwdesarrollo.com.ar/barrios</loc>" in n.get("/sitemap.xml").text
+    finally:
+        monkeypatch.delenv("VOTA_HOSTS"); monkeypatch.delenv("VECINO_HOSTS")
+        importlib.reload(server)
+
+
+def test_perfil_instalable():
+    from fastapi.testclient import TestClient
+    import server
+    with TestClient(server.app) as c:
+        m = c.get("/manifest.webmanifest").json()
+        assert m["start_url"].startswith("/") and any(i.get("purpose") == "maskable" for i in m["icons"])
+        for i in m["icons"]:
+            assert c.get(i["src"]).status_code == 200
+        sw = c.get("/sw.js")
+        assert sw.status_code == 200 and "__V__" not in sw.text and "/vota" in sw.text
+        assert c.get("/app").status_code == 200 and c.get("/app/qr.svg").headers["content-type"].startswith("image/svg")
+        assert c.get("/offline").status_code == 200
+        home = c.get("/").text
+        assert 'rel="manifest"' in home and "data-app-download" in home and "install.js" in home
+        for prefix in ("/vota", "/vecino"):      # el QR de las otras apps también carga
+            assert c.get(f"{prefix}/app/qr.svg").status_code == 200
+            assert f'src="{prefix}/app/qr.svg"' in c.get(f"{prefix}/app").text

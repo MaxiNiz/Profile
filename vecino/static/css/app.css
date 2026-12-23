@@ -30,7 +30,7 @@ legend { padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--cal); color: var(--asfalto); font: 400 1.0625rem/1.5 var(--font); }
 a { color: inherit; text-underline-offset: 3px; }
-img { max-width: 100%; display: block; }
+img { max-width: 100%; height: auto; display: block; }
 :focus-visible { outline: 3px solid var(--vial); outline-offset: 2px; }
 h1, h2, h3 { margin: 0 0 .4em; line-height: 1.08; letter-spacing: -0.01em; }
 h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); font-weight: 900; }
@@ -519,3 +519,12 @@ main { max-width: 1120px; }
 .push-box [data-push][aria-pressed="true"] { background: transparent; color: var(--blanco); border: 2px solid #5B6068; }
 .push-box .ghost-light { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.35); margin-left: .4rem; }
 .push-box .ghost-light[hidden] { display: none; }
+
+/* Ícono oficial de cada red (si está en marcas/) al lado del nombre */
+.sh { gap: .45rem; }
+.sh-ico { width: 20px; height: 20px; flex: none; object-fit: contain; }
+
+/* En el celular el globo decorativo quedaba debajo del título y parecía una mancha: se achica y va a la esquina */
+@media (max-width: 700px) {
+  .intro::after { width: 150px; height: 150px; right: -60px; top: -60px; opacity: .08; }
+}

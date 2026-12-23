@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import analitica, gastos, limites, peliculas
 from .database import BACKEND, supabase
 from .soc.routes import router as soc_router
-from .templating import render
+from .templating import ASSET_V, render
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)   # no loguear cada consulta a Supabase/TMDB
@@ -242,6 +242,54 @@ async def vitrina_soc():
 async def home(request: Request):
     impacto = await run_in_threadpool(analitica.impacto)
     return render(request, "index.html", {"soc": await vitrina_soc(), "impacto": impacto})
+
+
+# ---------- app instalable (PWA) ----------
+@app.get("/manifest.webmanifest")
+def manifest():
+    return JSONResponse({
+        "name": "WW · Maximiliano Niz",
+        "short_name": "WW",
+        "description": "Ciberseguridad y desarrollo web: Mini-SOC, gastos compartidos, match de películas y tokenización.",
+        "id": "/", "start_url": "/?app=1", "scope": "/",
+        "display": "standalone", "lang": "es-AR",
+        "background_color": "#0F1B2D", "theme_color": "#0F1B2D",
+        "icons": [
+            {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+        "shortcuts": [
+            {"name": "Mini-SOC", "url": "/soc", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+            {"name": "Dividir gastos", "url": "/gastos", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+            {"name": "Match de películas", "url": "/peliculas", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+        ],
+    }, media_type="application/manifest+json", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@app.get("/sw.js")
+def service_worker():
+    from pathlib import Path
+    from fastapi.responses import Response
+    js = (Path(__file__).parent / "static" / "sw.js").read_text(encoding="utf-8").replace("__V__", ASSET_V)
+    return Response(js, media_type="text/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/app/qr.svg")
+def app_qr(request: Request):
+    import seo
+    from .qr import qr_svg
+    return qr_svg(f"{seo.base(request)}/app")
+
+
+@app.get("/app", response_class=HTMLResponse)
+def app_page(request: Request):
+    return render(request, "app.html")
+
+
+@app.get("/offline", response_class=HTMLResponse)
+def offline(request: Request):
+    return render(request, "offline.html")
 
 
 @app.get("/tokenizacion", response_class=HTMLResponse)

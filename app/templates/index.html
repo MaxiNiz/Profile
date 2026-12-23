@@ -57,6 +57,7 @@
                 <div class="d-flex flex-wrap gap-2 mb-4">
                     <a href="#proyectos" class="btn btn-brand">Ver proyectos</a>
                     <a href="/soc" class="btn btn-ghost"><i class="bi bi-shield-shaded me-1"></i>Probar el Mini-SOC</a>
+                    <a href="/app" class="btn btn-ghost" data-app-download><i class="bi bi-download me-1"></i>Descargar la app</a>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-4">
                     <span class="hero-disponible">Disponible para roles remotos o presenciales</span>
@@ -114,6 +115,27 @@
 {% endif %}
 
 <!-- ============ PROYECTOS ============ -->
+<section class="section" id="apps">
+    <div class="container">
+        <h2 class="section-title">Apps para el Chaco</h2>
+        <p class="section-lead">Desarrolladas por WW. Gratis, se instalan en el celular y ya las está usando gente de la provincia.</p>
+        <div class="apps-grid">
+            <a class="app-tarjeta vecino" href="{{ APP_URL('vecino') }}">
+                <span class="app-cabeza"><img src="{{ APP_URL('vecino') }}static/icons/icon-192.png" alt="" width="56" height="56"><h3>Che, Vecino</h3></span>
+                <p>Reclamos de baches, calles anegadas, luz, agua y basurales en todo el Chaco, con foto y mapa. Sumá tu reclamo,
+                    seguí cuántos días lleva sin arreglo y mirá qué barrio reclama más.</p>
+                <span class="app-ir">Abrir Che, Vecino <i class="bi bi-arrow-up-right"></i></span>
+            </a>
+            <a class="app-tarjeta vota" href="{{ APP_URL('vota') }}">
+                <span class="app-cabeza"><img src="{{ APP_URL('vota') }}static/icons/icon-192.png" alt="" width="56" height="56"><h3>Votá Informado</h3></span>
+                <p>Trivia y liga semanal sobre qué hizo cada gobierno, con fuentes en cada respuesta. Desafiá a tus amigos y
+                    competí con todo el Chaco rumbo a 2027.</p>
+                <span class="app-ir">Jugar la liga <i class="bi bi-arrow-up-right"></i></span>
+            </a>
+        </div>
+    </div>
+</section>
+
 <section class="section" id="proyectos">
     <div class="container">
         <h2 class="section-title">Proyectos</h2>

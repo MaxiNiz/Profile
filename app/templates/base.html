@@ -24,13 +24,21 @@
     <meta property="og:url" content="{{ canonical(request) }}">
     {% if GOOGLE_VERIF %}<meta name="google-site-verification" content="{{ GOOGLE_VERIF }}">{% endif %}
     {% block jsonld %}{% endblock %}
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230F1B2D' stroke-width='3'/%3E%3Ccircle cx='26' cy='6' r='4' fill='%23D2472B'/%3E%3C/svg%3E">
+    <link rel="icon" href="/static/icons/favicon-32.png" type="image/png">
 
     <link rel="preload" href="/static/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Librerías servidas desde el propio sitio (no desde un CDN): nadie de afuera puede cambiarlas -->
     <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/static/css/site.css?v=4">
+    <link rel="stylesheet" href="/static/css/site.css?v={{ PV }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0F1B2D">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="WW">
+    <script src="/static/js/install.js?v={{ PV }}" defer data-root="" data-name="la app de WW"
+            data-icon="/static/icons/icon-192.png" data-qr="/app/qr.svg" data-sw="/sw.js" data-auto="0"></script>
     <meta name="htmx-config" content='{"allowEval": false}'>
     <script src="/static/vendor/htmx/htmx.min.js"></script>
     {% block extra_css %}{% endblock %}
@@ -43,15 +51,17 @@
     <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Principal">
         <div class="container">
             <a class="navbar-brand" href="/">
-                <span class="monograma" aria-hidden="true">MN</span>
+                <span class="monograma" aria-hidden="true">WW</span>
                 <span>Maximiliano Niz</span>
             </a>
+            <a class="btn btn-brand btn-sm ms-auto me-2 d-lg-none" href="/app" data-app-download><i class="bi bi-download me-1"></i>App</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                     aria-controls="navbarNav" aria-expanded="false" aria-label="Abrir menú">
                 <i class="bi bi-list fs-3 text-ink"></i>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+                    <li class="nav-item"><a class="nav-link" href="/#apps">Apps</a></li>
                     <li class="nav-item"><a class="nav-link" href="/#proyectos">Proyectos</a></li>
                     <li class="nav-item"><a class="nav-link" href="/#ww">WW</a></li>
                     <li class="nav-item"><a class="nav-link {% if ruta.startswith('/soc') %}active{% endif %}" href="/soc">Mini-SOC</a></li>
@@ -62,6 +72,7 @@
                         <button class="btn-tema" type="button" id="btn-tema" aria-label="Cambiar entre tema oscuro y claro" title="Cambiar tema">
                             <i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i>
                         </button>
+                        <a class="btn btn-ghost btn-sm d-none d-lg-inline-flex text-nowrap" href="/app" data-app-download title="Descargar la app"><i class="bi bi-download me-1"></i>App</a>
                         <a class="btn btn-brand btn-sm" href="/#contacto">Contactar</a>
                     </li>
                 </ul>
@@ -72,6 +83,8 @@
     <main id="contenido">
         {% block content %}{% endblock %}
     </main>
+
+    <div id="toast" class="pwa-toast" role="status" hidden></div>
 
     <footer class="site-footer">
         <div class="container d-flex flex-wrap justify-content-between gap-3">
