@@ -11,8 +11,7 @@
     <h1>{{ ch.creator }} te desafía</h1>
     <p>Diez preguntas, las mismas para todos. Sumás por cada acierto y por la rapidez.</p>
     <form hx-post="{{ R }}/d/{{ ch.code }}/start" hx-target="#quiz" hx-swap="innerHTML" class="field">
-      <label for="alias">Tu alias</label>
-      <input id="alias" name="alias" required minlength="2" maxlength="20" value="{{ alias }}" autocomplete="nickname">
+      {% include "partials/alias_field.html" %}
       <button class="btn primary" type="submit">Jugar el desafío</button>
     </form>
     <div class="share">

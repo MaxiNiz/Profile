@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 import pushkit
+from itsdangerous import URLSafeSerializer
 from vota import db, share
 from vota.data import decide, glossary, questions
 from vota.security import clean_alias, create_limiter, play_limiter
@@ -224,7 +225,7 @@ async def liga_page(request: Request):
                        "story_url": None, "img": f"{root(request)}/liga/campeon.png"}
     return page(request, "liga.html", ranking=db.first_play_ranking(code), players=db.count_players(code),
                 champion=champ, champ_share=champ_share,
-                days_left=liga_days_left(), alias=request.session.get("alias", ""), length=LIGA_LEN)
+                days_left=liga_days_left(), alias=remembered_alias(request), length=LIGA_LEN)
 
 
 @app.post("/push/suscribir")
@@ -318,7 +319,7 @@ async def glossary_page(request: Request):
 
 @app.get("/desafio", response_class=HTMLResponse)
 async def challenge_home(request: Request):
-    return page(request, "desafio.html", ranking=db.weekly_ranking())
+    return page(request, "desafio.html", ranking=db.weekly_ranking(), alias=remembered_alias(request))
 
 
 @app.get("/pregunta-del-dia", response_class=HTMLResponse)
@@ -336,13 +337,38 @@ def _order(q: dict) -> list[int]:
     return order
 
 
+# ---------------------------------------------------------------- Alias recordado
+# El alias se guarda un año en una cookie firmada: se pide una sola vez y se puede cambiar cuando quieras.
+ALIAS_COOKIE = "vota_alias"
+_alias_signer = URLSafeSerializer(SECRET_KEY, salt="vota-alias")
+
+
+def remembered_alias(request: Request) -> str:
+    raw = request.cookies.get(ALIAS_COOKIE)
+    if raw:
+        try:
+            return clean_alias(_alias_signer.loads(raw)) or ""
+        except Exception:
+            pass
+    return request.session.get("alias", "")
+
+
+def remember_alias(request: Request, response: Response, alias: str) -> Response:
+    response.set_cookie(ALIAS_COOKIE, _alias_signer.dumps(alias), max_age=60 * 60 * 24 * 365,
+                        path=(request.scope.get("root_path") or "") + "/", secure=IS_PROD, httponly=True, samesite="lax")
+    return response
+
+
 def _start_quiz(request: Request, ids: list[int], mode: str, **extra):
     request.session["quiz"] = {
         "ids": ids, "i": 0, "correct": 0, "points": 0, "answered": False,
         "orders": {str(i): _order(questions.BY_ID[i]) for i in ids},
         "mode": mode, "started": time.time(), "q_started": time.time(), "saved": False, **extra,
     }
-    return _render_question(request)
+    response = _render_question(request)
+    if extra.get("alias"):
+        remember_alias(request, response, extra["alias"])
+    return response
 
 
 def _quiz(request: Request) -> dict:
@@ -469,7 +495,7 @@ async def challenge_create(request: Request, alias: str = Form(...)):
     ids = random.sample(questions.ids_for(None), CHALLENGE_LEN)
     db.create_challenge(code, alias, ids)
     request.session["alias"] = alias
-    return RedirectResponse(f"{root(request)}/d/{code}", status_code=303)
+    return remember_alias(request, RedirectResponse(f"{root(request)}/d/{code}", status_code=303), alias)
 
 
 @app.get("/d/{code}", response_class=HTMLResponse)
@@ -480,7 +506,7 @@ async def challenge_page(request: Request, code: str):
     link = f"{base_url(request)}/d/{code}"
     text = f"{ch['creator']} te desafía a una trivia de política en Votá Informado."
     return page(request, "challenge.html", ch=ch, ranking=db.challenge_ranking(code),
-                alias=request.session.get("alias", ""), targets=share.share_targets(link, text),
+                alias=remembered_alias(request), targets=share.share_targets(link, text),
                 share_url=link, share_text=text)
 
 

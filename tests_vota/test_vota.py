@@ -112,7 +112,7 @@ def test_challenge_flow_and_ranking(client):
     # Volver a pedir el resultado no duplica la partida
     client.post("/quiz/next", headers=HX)
     page = client.get(url).text
-    assert page.count(">Maxi<") == 1
+    assert page.count(">Maxi<") - page.count("<b>Maxi</b>") == 1   # una vez en el ranking (aparte del "Jugás como")
 
 
 def test_challenge_points_have_speed_bonus(client):
@@ -419,3 +419,22 @@ def test_push_liga(client, monkeypatch):
     assert sent and sent[0][1]["tag"] == "prueba"
     client.post("/push/baja", json={"endpoint": sub["endpoint"]})
     assert all(s["endpoint"] != sub["endpoint"] for s in db.all_push())
+
+
+def test_alias_recordado_y_editable(client):
+    r = client.post("/liga/start", data={"alias": "Recordame1"})
+    assert r.status_code == 200 and "vota_alias" in r.headers.get("set-cookie", "")
+    liga = client.get("/liga").text
+    assert "Jugás como <b>Recordame1</b>" in liga and "data-alias-edit" in liga
+    assert 'value="Recordame1"' in liga                               # el campo sigue ahí para cambiarlo
+    assert "Jugás como <b>Recordame1</b>" in client.get("/desafio").text
+    client.cookies.set("vota_alias", "falsificada")                    # cookie adulterada: se ignora
+    client.cookies.delete("vota_session")
+    assert "Jugás como" not in client.get("/liga").text
+
+
+def test_favicon_por_dominio():
+    from fastapi.testclient import TestClient
+    import server
+    c = TestClient(server.app)
+    assert c.get("/favicon.ico").headers["content-type"] == "image/x-icon"

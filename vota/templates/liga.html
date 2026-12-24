@@ -16,10 +16,7 @@
        hasta el domingo. Sumás 100 puntos por acierto y hasta 50 más si respondés rápido.</p>
     <p class="small muted">Cuenta solo tu primera partida de la semana: si repetís, jugás de práctica.</p>
     <form hx-post="{{ R }}/liga/start" hx-target="#quiz" hx-swap="innerHTML" class="field">
-      <label for="alias">Tu alias</label>
-      <input id="alias" name="alias" required minlength="2" maxlength="20" value="{{ alias }}"
-             placeholder="Ej: ChaqueñoCurioso" autocomplete="nickname">
-      <span class="small muted">Se ve en el ranking. Mejor no uses tu nombre completo.</span>
+      {% include "partials/alias_field.html" %}
       <button class="btn sol block" type="submit">Jugar la liga</button>
     </form>
   </section>

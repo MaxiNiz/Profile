@@ -338,3 +338,14 @@ input:focus { border-color: var(--tinta); outline: none; }
 /* Ícono oficial de cada red (si está en marcas/) al lado del nombre */
 .sh { gap: .45rem; }
 .sh-ico { width: 20px; height: 20px; flex: none; object-fit: contain; }
+
+/* ---------- Alias recordado */
+.alias-known { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap;
+               background: rgba(242,185,31,.14); border: 1px solid rgba(242,185,31,.45); border-radius: 12px;
+               padding: .7rem .9rem; margin-bottom: .2rem; }
+.alias-known[hidden] { display: none; }
+.alias-known b { font-size: 1.08rem; }
+.alias-edit { background: none; border: 0; padding: .35rem .2rem; font: inherit; font-weight: 700;
+              color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 40px; }
+.alias-field { display: grid; gap: .35rem; }
+.alias-field.is-collapsed { display: none; }

@@ -54,7 +54,9 @@
     document.querySelectorAll("[data-push-test]").forEach((b) => { b.hidden = state !== "on"; });
     document.querySelectorAll("[data-push-box]").forEach((el) => {
       // La caja de invitación se esconde si ya están activados (salvo en el perfil, que muestra el estado).
-      el.hidden = (state === "on" && !el.hasAttribute("data-push-keep")) || state === "unsupported";
+      // Fuera del perfil, la invitación desaparece si ya están activados o si el navegador los bloqueó.
+      const keep = el.hasAttribute("data-push-keep");
+      el.hidden = state === "unsupported" || (!keep && (state === "on" || state === "denied"));
     });
   }
 

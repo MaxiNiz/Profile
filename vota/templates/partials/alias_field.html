@@ -1,0 +1,13 @@
+{# Campo de alias: si ya lo conocemos, se muestra "Jugás como X · Cambiar" y el campo queda oculto. #}
+{% if alias %}
+<div class="alias-known" data-alias-box>
+  <span>Jugás como <b>{{ alias }}</b></span>
+  <button type="button" class="alias-edit" data-alias-edit aria-controls="alias">Cambiar</button>
+</div>
+{% endif %}
+<div class="alias-field{% if alias %} is-collapsed{% endif %}" data-alias-field>
+  <label for="alias">{{ alias_label or "Tu alias" }}</label>
+  <input id="alias" name="alias" required minlength="2" maxlength="20" value="{{ alias }}"
+         placeholder="Ej: ChaqueñoCurioso" autocomplete="nickname">
+  <span class="small muted">Se ve en el ranking. Mejor no uses tu nombre completo. Lo recordamos en este dispositivo.</span>
+</div>

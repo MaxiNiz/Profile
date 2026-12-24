@@ -26,6 +26,7 @@ if _ENV.exists() and os.getenv("IGNORAR_DOTENV") != "1":
 
 from starlette.applications import Starlette
 from starlette.responses import RedirectResponse
+from starlette.responses import FileResponse
 from starlette.routing import Host, Mount, Route, Router
 from starlette.staticfiles import StaticFiles
 
@@ -66,17 +67,29 @@ def _a_subdominio(host: str, prefix: str):
     return redirect
 
 
-def _comunes() -> list:
+_FAVICONS = {"vota": Path(__file__).parent / "vota/static/favicon.ico",
+             "vecino": Path(__file__).parent / "vecino/static/favicon.ico",
+             "main": Path(__file__).parent / "app/static/favicon.ico"}
+
+
+def _favicon(kind: str):
+    def handler(request):
+        return FileResponse(_FAVICONS[kind], media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})
+    return handler
+
+
+def _comunes(kind: str = "main") -> list:
     """Rutas que existen en todos los dominios: buscadores e íconos de redes."""
-    out = [Route("/robots.txt", seo.robots, methods=["GET", "HEAD"]),
+    out = [Route("/favicon.ico", _favicon(kind), methods=["GET", "HEAD"]),
+           Route("/robots.txt", seo.robots, methods=["GET", "HEAD"]),
            Route("/sitemap.xml", seo.sitemap, methods=["GET", "HEAD"])]
     if marcas.DIR.is_dir():
         out.append(Mount(marcas.URL_PREFIX, app=StaticFiles(directory=marcas.DIR), name="marcas"))
     return out
 
 
-def _app_de_subdominio(sub) -> Router:
-    return Router(routes=_comunes() + [Mount("", app=sub)])
+def _app_de_subdominio(sub, kind: str) -> Router:
+    return Router(routes=_comunes(kind) + [Mount("", app=sub)])
 
 
 VOTA_HOSTS, VECINO_HOSTS = _hosts("VOTA_HOSTS"), _hosts("VECINO_HOSTS")
@@ -90,8 +103,8 @@ def _rutas_de(prefix: str, sub, hosts: list[str]) -> list:
 
 
 routes = (
-    [Host(h, app=_app_de_subdominio(vota_app)) for h in VOTA_HOSTS]
-    + [Host(h, app=_app_de_subdominio(vecino_app)) for h in VECINO_HOSTS]
+    [Host(h, app=_app_de_subdominio(vota_app, "vota")) for h in VOTA_HOSTS]
+    + [Host(h, app=_app_de_subdominio(vecino_app, "vecino")) for h in VECINO_HOSTS]
     + _comunes()
     + _rutas_de("/vota", vota_app, VOTA_HOSTS)
     + _rutas_de("/vecino", vecino_app, VECINO_HOSTS)

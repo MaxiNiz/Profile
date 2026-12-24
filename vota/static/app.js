@@ -154,3 +154,29 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// Alias recordado: "Cambiar" muestra el campo para editarlo.
+document.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-alias-edit]");
+  if (!btn) return;
+  const form = btn.closest("form") || document;
+  const field = form.querySelector("[data-alias-field]");
+  const box = form.querySelector("[data-alias-box]");
+  if (!field) return;
+  field.classList.remove("is-collapsed");
+  if (box) box.hidden = true;
+  const input = field.querySelector("input");
+  if (input) { input.focus(); input.select(); }
+});
+
+// Después de cada pregunta o del resultado, la tarjeta queda a la vista (no tapada por el encabezado fijo).
+document.body && document.body.addEventListener("htmx:afterSwap", (ev) => {
+  const t = ev.detail && ev.detail.target;
+  if (!t || t.id !== "quiz") return;
+  const top = t.getBoundingClientRect().top;
+  const header = document.querySelector(".site-header, header");
+  const offset = header ? header.getBoundingClientRect().height + 12 : 12;
+  if (top < offset || top > window.innerHeight * 0.6) {
+    window.scrollTo({ top: window.scrollY + top - offset, behavior: "smooth" });
+  }
+});
